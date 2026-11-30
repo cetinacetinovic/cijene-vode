@@ -1,0 +1,23 @@
+name: Benzinske - probno preuzimanje
+on:
+  push:
+    branches: [benzinske-test]
+    paths: ['benzinske/fetch.py', '.github/workflows/benzinske-test.yml']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python benzinske/fetch.py 2026-11-30
+        continue-on-error: true
+      - name: Spremi rezultat probe
+        run: |
+          git config user.name "cijene-vode-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f benzinske/sirovo
+          git commit -m "Proba preuzimanja benzinskih" && git push || echo nista
