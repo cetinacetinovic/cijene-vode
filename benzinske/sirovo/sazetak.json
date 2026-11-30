@@ -1,0 +1,45 @@
+{
+ "ina": {
+  "date": "2026-11-30",
+  "published": {
+   "date": "2026-11-30",
+   "from": "0015",
+   "to": "0836"
+  },
+  "stations": 399,
+  "rows": 107659,
+  "products": 359,
+  "errors": 0,
+  "first_errors": [],
+  "seconds": 79
+ },
+ "petrol": {
+  "date": "2026-11-30",
+  "published": {
+   "date": "2026-11-30",
+   "from": "0246",
+   "to": "0328",
+   "stations_other_dates": 0
+  },
+  "stations": 202,
+  "rows": 14912,
+  "products": 130,
+  "errors": 0,
+  "first_errors": [],
+  "seconds": 18
+ },
+ "tifon": {
+  "date": "2026-11-30",
+  "published": {
+   "date": "2026-11-30",
+   "from": "0600",
+   "to": "0600"
+  },
+  "stations": 54,
+  "rows": 3286,
+  "products": 89,
+  "errors": 0,
+  "first_errors": [],
+  "seconds": 6
+ }
+}
