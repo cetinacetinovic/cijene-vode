@@ -1,15 +1,3 @@
-﻿Promjene cijena za 2026-12-03 (14 artikala):
-studenac - JAMNICA-BAP (VODA SARA 1,5 l): 0.59 EUR -> 0.89 EUR (+50.8%) [poskupjelo]
-tommy - SARA (VODA NEGAZ.1,5 L SARA): 0.95 EUR -> 0.59 EUR (-37.9%) [pojeftinilo]
-boso - VERA NATURALE (VODA VERA NAT.500 ml GAZ.PVC): 0.49 EUR -> 0.36 EUR (-26.5%) [pojeftinilo]
-ribola - LEDA (VODA LEDA 5 l NEGAZIRANA): 1.65 EUR -> 1.29 EUR (-21.8%) [pojeftinilo]
-ribola - JAMNICA (JAMNICA MILD 1,5 l GAZIRANA VODA): 0.85 EUR -> 1.02 EUR (+20.0%) [poskupjelo]
-gavranovic - JAMNICA plus d.o.o. (VODA SARA 6L): 2.35 EUR -> 1.99 EUR (-15.3%) [pojeftinilo]
-tommy - JAMNICA (VODA GAZ.1 L JAMNICA PET): 0.92 EUR -> 0.79 EUR (-14.1%) [pojeftinilo]
-tommy - MIVELA (VODA GAZ. BLAGO 1,5 L MIVELA): 1.75 EUR -> 1.99 EUR (+13.7%) [poskupjelo]
-tommy - MIVELA (VODA GAZ.1,5 L MIVELA): 1.75 EUR -> 1.99 EUR (+13.7%) [poskupjelo]
-tommy - STUDENA (VODA NEGAZ.0,5 L STUDENA PET): 0.79 EUR -> 0.69 EUR (-12.7%) [pojeftinilo]
-tommy - STUDENA (VODA NEGAZ.0,25 L STUDENA PET): 0.65 EUR -> 0.59 EUR (-9.2%) [pojeftinilo]
-spar - Jamnica (MINERALNA VODA JAMNICA 6X1 L): 4.65 EUR -> 4.99 EUR (+7.3%) [poskupjelo]
-boso - KISELJAK (VODA SARAJ 1,5 l KISELJAK PET): 0.79 EUR -> 0.75 EUR (-5.1%) [pojeftinilo]
-ktc - JANA (JANA 1.5L IZVORSKA VODA): 0.99 EUR -> 0.95 EUR (-4.0%) [pojeftinilo]
+﻿Promjene cijena za 2026-12-05 (2 artikala):
+trgovina-krk - AWT - Radenska (RADENSKA VODA 1L STUDE): 1.15 EUR -> 0.95 EUR (-17.4%) [pojeftinilo]
+ntl - MAJA PAPIRUS D.O.O. (IGR. VODA NA NAVIJANJE): 2.99 EUR -> 2.59 EUR (-13.4%) [pojeftinilo]
