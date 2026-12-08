@@ -1,5 +1,10 @@
-﻿Promjene cijena za 2026-12-07 (4 artikala):
-mueller - SCHAEBENS (SCHAEBENS MASKA ZA LICE RIŽINA VODA): 1.59 EUR -> 1.99 EUR (+25.2%) [poskupjelo]
-trgocentar -  (RADENSKA GAZIRANA VODA VRELEC 1,5L PET (6)): 0.99 EUR -> 0.85 EUR (-14.1%) [pojeftinilo]
-petrol - IZVORI KALNIKA (VODA MINERALNA KALNIČKA 1,5L): 1.99 EUR -> 1.79 EUR (-10.1%) [pojeftinilo]
-gavranovic - AWT INTERNATIONAL d.o.o. (VODA ZALA 0,5l): 0.79 EUR -> 0.75 EUR (-5.1%) [pojeftinilo]
+﻿Promjene cijena za 2026-12-08 (9 artikala):
+konzum - RADENSKA (MIN VODA RADENSKA 1L GAZ POV AMB): 0.83 EUR -> 0.69 EUR (-16.9%) [pojeftinilo]
+lidl -  (Jana Negazirana mineral. voda, 1,5l): 0.99 EUR -> 0.91 EUR (-8.1%) [pojeftinilo]
+lidl -  (Jamnica Gazirana min. voda, 1,5l): 0.99 EUR -> 0.91 EUR (-8.1%) [pojeftinilo]
+lorenco -  (DESTILIRANA VODA 5L): 1.47 EUR -> 1.58 EUR (+7.5%) [poskupjelo]
+lidl -  (Jana Negazirana mineral. voda, 0,5l): 0.85 EUR -> 0.81 EUR (-4.7%) [pojeftinilo]
+lidl -  (Jamnica Gazirana min. voda, 0,5l): 0.85 EUR -> 0.81 EUR (-4.7%) [pojeftinilo]
+lorenco -  (SARA-RIVA 6L VODA): 1.98 EUR -> 2.07 EUR (+4.5%) [poskupjelo]
+lorenco -  (CETINA PRIRODNA VODA NEGAZIRANA 7L): 1.88 EUR -> 1.95 EUR (+3.7%) [poskupjelo]
+lorenco -  (CETINA NEZAG.IZVORSKA VODA 1,5L): 0.80 EUR -> 0.81 EUR (+1.2%) [poskupjelo]
