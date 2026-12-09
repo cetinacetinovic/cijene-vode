@@ -660,6 +660,71 @@
     #changesWrap td:first-child .pmeta{ white-space:normal; }
     footer{ padding:18px 16px; }
   }
+  /* ===== tablice: čitljivost ===== */
+  :root{ --col-tint:rgba(14,107,168,.07); --row-tint:rgba(14,107,168,.07); }
+  :root[data-theme="dark"]{ --col-tint:rgba(79,179,232,.10); --row-tint:rgba(79,179,232,.10); }
+  @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --col-tint:rgba(79,179,232,.10); --row-tint:rgba(79,179,232,.10); } }
+
+  /* brojke: obično pismo s brojkama iste širine umjesto strojnog — uže je i lakše se čita */
+  td.num, th.num, thead th.num, table.matrix td.num, table.matrix td.promo-cell, table.matrix td.grow-cell, table.matrix td.grow-sum{
+    font-family:"IBM Plex Sans", system-ui, sans-serif; font-variant-numeric:tabular-nums lining-nums; letter-spacing:0;
+  }
+  table{ font-size:14.5px; }
+  table.matrix{ font-size:14.5px; }
+  table.matrix td.num{ color:var(--ink); font-weight:500; }
+  table.matrix td.num.empty-cell, table.matrix td.promo-cell.promo-empty{ color:var(--line-strong); font-weight:400; }
+  table.focus-table{ font-size:16px; }
+  table.focus-table th, table.focus-table td{ padding:13px 16px; }
+  table.matrix th, table.matrix td{ padding-top:11px; padding-bottom:11px; }
+  tbody td{ padding-top:13px; padding-bottom:13px; }
+
+  /* zaglavlja: normalna slova umjesto sitnih velikih, tamnija boja */
+  thead th, table.matrix thead th{
+    text-transform:none; letter-spacing:0; font-size:13px; font-weight:600; color:var(--ink);
+  }
+  table.matrix thead tr.grouprow th{ font-size:10.5px; letter-spacing:.08em; color:var(--ink-muted); text-transform:uppercase; height:26px; line-height:26px; }
+  table.matrix thead tr.colrow th{ top:26px; padding-top:10px; padding-bottom:10px; border-bottom:2px solid var(--line-strong); }
+
+  /* prvi stupac: marka jasno istaknuta */
+  table.matrix td.brand-cell{ font-weight:600; color:var(--ink); }
+  table.matrix td.brand-cell .focus-vol{ font-weight:400; color:var(--ink-2); }
+
+  /* najjeftinije i akcija: jača, jasnija oznaka */
+  table.matrix td.focus-cheap, table.matrix tbody tr:nth-child(even) td.focus-cheap, table.matrix tbody tr:hover td.focus-cheap{
+    background:color-mix(in srgb, var(--accent) 20%, var(--surface-raised)); color:var(--accent-ink); font-weight:700;
+  }
+  table.matrix td.focus-promo, table.matrix tbody tr:nth-child(even) td.focus-promo, table.matrix tbody tr:hover td.focus-promo{
+    background:color-mix(in srgb, #eda100 22%, var(--surface-raised)); color:var(--yellow-ink); font-weight:700;
+  }
+
+  /* prelazak mišem: redak i stupac se blago oboje, a boje najjeftinijeg i akcije ostaju */
+  table.matrix tbody tr:hover td, table.matrix tbody tr:hover td.brand-cell{ background:inherit; }
+  table.matrix tbody tr:nth-child(even):hover td{ background:var(--zebra); }
+  table.matrix tbody tr:hover td{ box-shadow:inset 0 0 0 999px var(--row-tint); }
+  table.matrix:has(tbody td:nth-child(2):hover) tbody td:nth-child(2), table.matrix:has(tbody td:nth-child(2):hover) thead tr.colrow th:nth-child(2){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(3):hover) tbody td:nth-child(3), table.matrix:has(tbody td:nth-child(3):hover) thead tr.colrow th:nth-child(3){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(4):hover) tbody td:nth-child(4), table.matrix:has(tbody td:nth-child(4):hover) thead tr.colrow th:nth-child(4){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(5):hover) tbody td:nth-child(5), table.matrix:has(tbody td:nth-child(5):hover) thead tr.colrow th:nth-child(5){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(6):hover) tbody td:nth-child(6), table.matrix:has(tbody td:nth-child(6):hover) thead tr.colrow th:nth-child(6){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(7):hover) tbody td:nth-child(7), table.matrix:has(tbody td:nth-child(7):hover) thead tr.colrow th:nth-child(7){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(8):hover) tbody td:nth-child(8), table.matrix:has(tbody td:nth-child(8):hover) thead tr.colrow th:nth-child(8){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(9):hover) tbody td:nth-child(9), table.matrix:has(tbody td:nth-child(9):hover) thead tr.colrow th:nth-child(9){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(10):hover) tbody td:nth-child(10), table.matrix:has(tbody td:nth-child(10):hover) thead tr.colrow th:nth-child(10){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(11):hover) tbody td:nth-child(11), table.matrix:has(tbody td:nth-child(11):hover) thead tr.colrow th:nth-child(11){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(12):hover) tbody td:nth-child(12), table.matrix:has(tbody td:nth-child(12):hover) thead tr.colrow th:nth-child(12){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(13):hover) tbody td:nth-child(13), table.matrix:has(tbody td:nth-child(13):hover) thead tr.colrow th:nth-child(13){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(14):hover) tbody td:nth-child(14), table.matrix:has(tbody td:nth-child(14):hover) thead tr.colrow th:nth-child(14){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(15):hover) tbody td:nth-child(15), table.matrix:has(tbody td:nth-child(15):hover) thead tr.colrow th:nth-child(15){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+  table.matrix:has(tbody td:nth-child(16):hover) tbody td:nth-child(16), table.matrix:has(tbody td:nth-child(16):hover) thead tr.colrow th:nth-child(16){ box-shadow:inset 0 0 0 999px var(--col-tint); }
+
+  @media (max-width:640px){
+    table.matrix, table{ font-size:13.5px; }
+    table.focus-table{ font-size:14px; }
+    table.focus-table th, table.focus-table td{ padding:10px 8px; }
+    table.matrix th, table.matrix td{ padding:9px 8px; }
+    thead th, table.matrix thead th{ font-size:12px; }
+    table.matrix thead tr.grouprow th{ font-size:9.5px; }
+  }
 </style>
 
 <div class="wrap">
