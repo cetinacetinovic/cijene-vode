@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Cijena vode — test dizajn</title>
+<title>Cijena vode kroz vrijeme</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -537,12 +537,143 @@
     table.pl-table td.num{ min-width:104px; }
     table.matrix thead th{ font-size:10px; letter-spacing:.02em; }
   }
+  /* ===== vizualno osvježenje: vodena tema ===== */
+  :root{
+    --page:#f3f7fa; --surface-raised:#ffffff;
+    --line:#e3e9ee; --line-strong:#c5d1da; --border:rgba(16,42,67,.09);
+    --zebra:#f6f9fb; --head-bg:#edf2f6;
+    --brand:#0e6ba8; --brand-2:#0a9396; --brand-soft:#e3f0f8; --brand-ink:#0b4f7c;
+    --deep-1:#0b3d62; --deep-2:#0e6ba8; --deep-3:#16a3b4; --on-brand:#ffffff;
+    --shadow:0 1px 2px rgba(16,42,67,.05), 0 10px 30px -14px rgba(16,42,67,.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --page:#0b1117; --surface-raised:#121a22; --line:#22303c; --line-strong:#33434f;
+      --zebra:#151f28; --head-bg:#18232d; --border:rgba(255,255,255,.08);
+      --brand:#4fb3e8; --brand-2:#3cc7c9; --brand-soft:#11293a; --brand-ink:#8fd0f3;
+      --deep-1:#08263d; --deep-2:#0b4f7c; --deep-3:#0f7f8d; --on-brand:#06202f;
+    }
+  }
+  :root[data-theme="dark"]{
+    --page:#0b1117; --surface-raised:#121a22; --line:#22303c; --line-strong:#33434f;
+    --zebra:#151f28; --head-bg:#18232d; --border:rgba(255,255,255,.08);
+    --brand:#4fb3e8; --brand-2:#3cc7c9; --brand-soft:#11293a; --brand-ink:#8fd0f3;
+    --deep-1:#08263d; --deep-2:#0b4f7c; --deep-3:#0f7f8d; --on-brand:#06202f;
+  }
+  body{ background:
+    radial-gradient(1200px 500px at 85% -120px, color-mix(in srgb, var(--brand) 10%, transparent), transparent 70%),
+    var(--page); }
+  .wrap{ padding-top:28px; }
+
+  /* naslovni blok */
+  .masthead{
+    position:relative; overflow:hidden; isolation:isolate;
+    border-radius:22px; margin:0 0 18px; color:#fff;
+    background:linear-gradient(135deg, var(--deep-1) 0%, var(--deep-2) 55%, var(--deep-3) 100%);
+    box-shadow:0 20px 50px -24px rgba(11,61,98,.55);
+  }
+  .masthead::before{
+    content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(420px 220px at 88% 10%, rgba(255,255,255,.18), transparent 70%),
+      radial-gradient(300px 180px at 8% 110%, rgba(255,255,255,.10), transparent 70%);
+  }
+  .masthead-waves{ position:absolute; left:0; right:0; bottom:0; width:100%; height:110px; color:#fff; z-index:-1; }
+  .masthead-inner{ padding:38px 40px 46px; max-width:820px; }
+  .masthead .eyebrow{ color:rgba(255,255,255,.82); }
+  .masthead .eyebrow::before{ display:none; }
+  .masthead .drop{ width:14px; height:14px; color:#7fe0f0; }
+  .masthead h1{ color:#fff; font-size:clamp(34px,5vw,58px); margin:12px 0 14px; }
+  .masthead .lede{ color:rgba(255,255,255,.86); margin:0; font-size:16.5px; }
+  .masthead .lede a{ color:#fff; text-decoration-color:rgba(255,255,255,.45); text-underline-offset:3px; }
+
+  /* navigacija po dijelovima */
+  .secnav{ background:color-mix(in srgb, var(--page) 82%, transparent); border-bottom:1px solid transparent; padding:12px 0; gap:6px; }
+  .secnav a{ background:var(--surface-raised); border:1px solid var(--border); box-shadow:0 1px 2px rgba(16,42,67,.04); padding:6px 12px; }
+  .secnav a:hover{ border-color:var(--brand); color:var(--brand-ink); }
+  .secnav a[aria-current="true"]{ background:var(--brand); color:var(--on-brand); border-color:var(--brand); }
+
+  /* kartice */
+  .panel, .hero-main, .delta-card, .quick-filter{ border-radius:18px; border-color:var(--border); }
+  .panel{ padding:26px 28px; margin-bottom:24px; }
+  .panel-title{ font-family:"Fraunces", Georgia, serif; font-size:21px; font-weight:600; letter-spacing:-.005em; line-height:1.2; }
+  .panel-purpose{ color:var(--ink-muted); font-size:13px; }
+  .panel-heading{ gap:14px; }
+  .sec-badge{
+    width:34px; height:34px; border-radius:11px; font-size:12px; color:#fff; margin-top:0;
+    background:linear-gradient(135deg, var(--deep-2), var(--deep-3));
+    box-shadow:0 4px 10px -4px rgba(14,107,168,.6);
+  }
+  .panel-head{ margin-bottom:12px; }
+
+  /* gumbi-kartice kao segmentirani prekidač */
+  .chart-tabs{ background:var(--head-bg); padding:3px; border-radius:11px; gap:2px; }
+  .tab-btn{ border-radius:8px; color:var(--ink-2); }
+  .tab-btn[aria-selected="true"]{ background:var(--surface-raised); color:var(--brand-ink); box-shadow:0 1px 3px rgba(16,42,67,.14); }
+
+  /* čipovi */
+  .chip{ border-color:var(--line-strong); }
+  .chip:hover{ border-color:var(--brand); color:var(--brand-ink); }
+  .chip[aria-pressed="true"]{ background:var(--brand); color:var(--on-brand); border-color:var(--brand); }
+  .quick-filter{ padding:14px 20px; }
+
+  /* najpopularnije marke */
+  .brand-strip{ gap:12px; }
+  .brand-tile{
+    position:relative; overflow:hidden; background:var(--surface-raised);
+    border-radius:14px; padding:16px 16px 14px; transition:transform .15s, box-shadow .15s;
+  }
+  .brand-tile::before{ content:""; position:absolute; left:0; top:0; right:0; height:3px; background:linear-gradient(90deg, var(--brand), var(--brand-2)); }
+  .brand-tile:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
+  .brand-tile-name{ color:var(--brand-ink); letter-spacing:.06em; font-size:11.5px; }
+  .brand-tile-value{ font-size:30px; }
+  .hero-value{ color:var(--ink); }
+
+  /* tablice */
+  .table-wrap{ border:1px solid var(--line); border-radius:12px; }
+  table.matrix thead th, .popular-table-wrap thead th{ color:var(--ink-2); }
+  thead th{ padding-top:10px; }
+  tbody tr:hover, table.matrix tbody tr:hover td, table.matrix tbody tr:hover td.brand-cell{ background:var(--brand-soft); }
+  .delta-pill{ font-size:12.5px; padding:3px 9px; }
+
+  /* polja za unos */
+  .search input, select{ border-color:var(--line-strong); border-radius:11px; }
+  .search input:focus, select:focus{ outline:3px solid color-mix(in srgb, var(--brand) 30%, transparent); outline-offset:0; border-color:var(--brand); }
+  .preset-chip:hover{ border-color:var(--brand); color:var(--brand-ink); }
+
+  footer{ border-top:0; margin-top:40px; padding:24px 28px; background:var(--surface-raised); border:1px solid var(--border); border-radius:18px; }
+  footer a{ color:var(--brand-ink); }
+
+  @media (max-width:640px){
+    .wrap{ padding-top:12px; }
+    .masthead{ border-radius:18px; margin:0 0 10px; }
+    .masthead-inner{ padding:24px 20px 34px; }
+    .masthead .lede{ font-size:14.5px; }
+    .masthead-waves{ height:70px; }
+    .panel{ padding:18px 14px; border-radius:16px; }
+    .panel-title{ font-size:18px; }
+    .sec-badge{ width:28px; height:28px; border-radius:9px; font-size:11px; }
+    .brand-tile-value{ font-size:23px; }
+    .brand-tile{ padding:13px 12px 11px; }
+    .secnav{ padding:8px 12px; }
+    #changesWrap td:first-child{ white-space:normal; max-width:150px; overflow-wrap:anywhere; }
+    #changesWrap td:first-child .pmeta{ white-space:normal; }
+    footer{ padding:18px 16px; }
+  }
 </style>
 
 <div class="wrap">
-  <p class="eyebrow">cijene.dev · arhiva cijena · <span style="color:var(--promo-ink)">test dizajn</span></p>
-  <h1>Cijena vode kroz vrijeme</h1>
-  <p class="lede">Tjedni presjek cijena flaširane vode (negazirana i gazirana) u hrvatskim trgovačkim lancima, izgrađen iz dnevnih arhiva <a href="https://cijene.dev" target="_blank" rel="noopener">cijene.dev</a>. Na vrhu su najpopularnije marke u najjačim dućanima; ispod toga filteri i grafovi za dublju usporedbu, pa akcije po markama i lancima, a na dnu puni popis svih artikala.</p>
+  <header class="masthead">
+    <svg class="masthead-waves" viewBox="0 0 1200 160" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 70 C 150 30, 300 110, 450 70 S 750 30, 900 70 S 1100 110, 1200 70 V160 H0Z" fill="currentColor" opacity=".10"/>
+      <path d="M0 100 C 200 60, 350 140, 550 100 S 850 60, 1000 100 S 1150 130, 1200 105 V160 H0Z" fill="currentColor" opacity=".14"/>
+    </svg>
+    <div class="masthead-inner">
+      <p class="eyebrow"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.4 0-.7.2-.9.5C9.4 5.6 5 11.4 5 15a7 7 0 0 0 14 0c0-3.6-4.4-9.4-6.1-12-.2-.3-.5-.5-.9-.5z" fill="currentColor"/></svg>cijene.dev · arhiva cijena</p>
+      <h1>Cijena vode kroz vrijeme</h1>
+      <p class="lede">Tjedni presjek cijena flaširane vode (negazirana i gazirana) u hrvatskim trgovačkim lancima, izgrađen iz dnevnih arhiva <a href="https://cijene.dev" target="_blank" rel="noopener">cijene.dev</a>. Na vrhu su najpopularnije marke u najjačim dućanima; ispod toga filteri i grafovi za dublju usporedbu, pa akcije po markama i lancima, a na dnu puni popis svih artikala.</p>
+    </div>
+  </header>
 
 
   <nav class="secnav" aria-label="Dijelovi stranice">
