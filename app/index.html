@@ -772,6 +772,10 @@
   .pack-chip[aria-pressed="true"] .pc-n{ background:rgba(255,255,255,.22); color:inherit; }
   .pack-chip.pc-all{ font-weight:600; }
   @media (max-width:640px){ .pack-chip{ padding:8px 12px; font-size:14px; } }
+  /* tablica pakiranja nema gornji red zaglavlja, pa zaglavlje ide skroz gore */
+  table.pack-table thead tr.colrow th{ top:0; }
+  #packWrap{ max-height:none; }
+  table.pack-table tbody tr td.pp-cheap, table.pack-table tbody tr:nth-child(even) td.pp-cheap{ background:color-mix(in srgb, var(--accent) 20%, var(--surface-raised)); color:var(--accent-ink); }
 </style>
 
 <div class="wrap">
