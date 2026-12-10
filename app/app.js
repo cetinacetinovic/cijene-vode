@@ -2917,6 +2917,81 @@
     note.textContent = `${rows.length} ${pluralHr(rows.length,'pakiranje','pakiranja','pakiranja')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}. Ušteda „−20 %” znači da je boca u pakiranju 20 % jeftinija nego kad je kupiš pojedinačno.`;
   }
 
+
+  // ================= VELIKA PAKIRANJA (5–7 l, galon) =================
+  // Big bottles come in 5, 6 and 7 l, so the only fair comparison is the price of
+  // one litre. Chain buttons work like the ones in Promo pakiranja.
+  const NOT_DRINKING_RE = /\bdesti|demineral|deioniz|\bdest\b|akumulator/;
+  const BIG_IDXS = [];
+  for(let i=0;i<PRODUCTS.length;i++){
+    if(!packEligible(i) || PRODUCT_PACK_MULT[i]>1) continue;
+    const k = PRODUCT_VOLUME_KEY[i];
+    // distilled / demineralised water is for irons and car batteries, not for drinking
+    if((k==='balon' || k==='galon') && !NOT_DRINKING_RE.test(stripDia(PRODUCTS[i][1]))) BIG_IDXS.push(i);
+  }
+  const BIG_MIN_LITER = 0.08;   // EUR/l; below this the listing is a data error, not a price
+  const bigSizeSel = document.getElementById('bigSizeSel');
+  const bigTypeSel = document.getElementById('bigTypeSel');
+  const bigSortSel = document.getElementById('bigSortSel');
+  const bigChainChips = document.getElementById('bigChainChips');
+  const bigChains = new Set();
+  [bigSizeSel, bigTypeSel, bigSortSel].forEach(el=> el.addEventListener('change', ()=> renderBigPanel()));
+  bigChainChips.addEventListener('click', e=>{
+    const btn = e.target.closest('.pack-chip'); if(!btn) return;
+    const c = btn.dataset.chain;
+    if(c==='*') bigChains.clear(); else if(bigChains.has(c)) bigChains.delete(c); else bigChains.add(c);
+    renderBigPanel();
+  });
+  function chainChipsHtml(availRows, selected){
+    const count = new Map();
+    availRows.forEach(r=> count.set(r.chain, (count.get(r.chain)||0)+1));
+    Array.from(selected).forEach(c=>{ if(!count.has(c)) selected.delete(c); });
+    const chains = Array.from(count.keys()).sort((a,b)=> (count.get(b)-count.get(a)) || chainLabel(a).localeCompare(chainLabel(b),'hr'));
+    let html = `<button type="button" class="pack-chip pc-all" data-chain="*" aria-pressed="${selected.size===0}">Svi lanci <span class="pc-n">${availRows.length}</span></button>`;
+    chains.forEach(c=>{ html += `<button type="button" class="pack-chip" data-chain="${escapeHtml(c)}" aria-pressed="${selected.has(c)}">${escapeHtml(chainLabel(c))} <span class="pc-n">${count.get(c)}</span></button>`; });
+    return html;
+  }
+  function renderBigPanel(){
+    const wrap = document.getElementById('bigWrap');
+    const note = document.getElementById('bigNote');
+    const size = bigSizeSel.value, type = bigTypeSel.value, sortBy = bigSortSel.value;
+    let rows = buildRows(BIG_IDXS).filter(r=> r.volLiters>0 && (type==='all' || r.wtype===type));
+    rows = rows.filter(r=>{
+      if(size==='balon' || size==='galon') return r.volKey===size;
+      return r.volKey==='balon' && Math.round(r.volLiters)===parseInt(size,10);
+    });
+    rows = rows.map(r=> Object.assign(r, { perLiter: r.price / r.volLiters })).filter(r=> r.perLiter >= BIG_MIN_LITER);
+    const seen = new Set();
+    rows = rows.filter(r=>{ const k = r.chain+'|'+stripDia(r.name).replace(/\s+/g,' ').trim()+'|'+r.price; if(seen.has(k)) return false; seen.add(k); return true; });
+    bigChainChips.innerHTML = chainChipsHtml(rows, bigChains);
+    if(bigChains.size) rows = rows.filter(r=> bigChains.has(r.chain));
+    rows.sort(sortBy==='price' ? (a,b)=> a.price-b.price || a.perLiter-b.perLiter : (a,b)=> a.perLiter-b.perLiter || a.price-b.price);
+    if(rows.length===0){
+      wrap.innerHTML = '<div class="empty">Nema velikih pakiranja za odabrani filtar i datum.</div>';
+      note.textContent = '';
+      return;
+    }
+    const minL = Math.min(...rows.map(r=>r.perLiter));
+    const fmtL = (l)=> (Math.round(l*100)/100).toLocaleString('hr-HR') + ' l';
+    let html = '<table class="matrix pack-table big-table"><thead><tr class="colrow">'
+      + '<th class="brand-head">Artikl</th><th class="pp-hide-m">Lanac</th>'
+      + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th>'
+      + '<th class="num"><span class="pp-long">Cijena litre</span><span class="pp-short">Litra</span></th></tr></thead><tbody>';
+    rows.forEach(r=>{
+      const brand = brandLabel(PRODUCT_BRAND[r.pi]);
+      const title = brand!==UNKNOWN_BRAND ? brand : r.name;
+      const tag = r.onPromo ? `<span class="pp-tag">akcija${r.promoDepth!==null?' −'+Math.round(r.promoDepth*100)+'%':''}</span>` : '';
+      const cheap = Math.abs(r.perLiter-minL)<1e-9;
+      html += `<tr><td class="brand-cell" title="${escapeHtml(r.name)}"><span class="pp-name">${escapeHtml(title)}</span> <span class="focus-vol">· ${fmtL(r.volLiters)} · ${TYPE_LABELS[r.wtype].toLowerCase()}</span>${tag}<span class="pp-chain-m">${escapeHtml(chainLabel(r.chain))}</span><span class="pp-sub">${escapeHtml(r.name)}</span></td>`
+        + `<td class="pp-hide-m">${escapeHtml(chainLabel(r.chain))}</td>`
+        + `<td class="num">${fmtEUR(r.price)}</td>`
+        + `<td class="num pp-bottle${cheap?' pp-cheap':''}">${fmtEUR(r.perLiter)}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+    note.textContent = `${rows.length} ${pluralHr(rows.length,'artikl','artikla','artikala')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}.`;
+  }
+
   function render(){
     const fromIdx = DATES.indexOf(state.dateFrom);
     const toIdx = DATES.indexOf(state.dateTo);
@@ -2935,6 +3010,7 @@
     renderTable(matchIdxs);
     renderGrowthPanel();
     renderPackPanel();
+    renderBigPanel();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';

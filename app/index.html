@@ -776,6 +776,8 @@
   table.pack-table thead tr.colrow th{ top:0; }
   #packWrap{ max-height:none; }
   table.pack-table tbody tr td.pp-cheap, table.pack-table tbody tr:nth-child(even) td.pp-cheap{ background:color-mix(in srgb, var(--accent) 20%, var(--surface-raised)); color:var(--accent-ink); }
+  #bigWrap{ max-height:none; }
+  table.big-table thead tr.colrow th{ top:0; }
 </style>
 
 <div class="wrap">
@@ -803,6 +805,7 @@
     <a href="#sec-proizvodi">06 · Svi proizvodi</a>
     <a href="#sec-rast">07 · Rast cijena</a>
     <a href="#sec-pakiranja">08 · Promo pakiranja</a>
+    <a href="#sec-velika">09 · Velika pakiranja</a>
   </nav>
 
   <div class="hero" id="hero"></div>
@@ -1107,9 +1110,37 @@
       <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
       <div class="pack-chips" id="packChainChips" role="group" aria-label="Lanci za pakiranja"></div>
     </div>
-    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija boca u popisu</span><span class="lgd"><i style="background:var(--promo)"></i>akcijsko pakiranje (4+2, 5+1) ili akcija</span></div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija boca u popisu</span><span class="lgd"><i style="background:#eda100"></i>akcijsko pakiranje (4+2, 5+1) ili akcija</span></div>
     <div class="table-wrap" id="packWrap"></div>
     <p class="panel-note" id="packNote" style="margin-top:10px;"></p>
+  </div>
+
+  <div class="panel" id="sec-velika">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">09</span><div>
+        <span class="panel-title">Velika pakiranja</span>
+        <span class="panel-purpose">Boce od 5, 6 i 7 litara (i galoni): koliko košta litra vode u kojem dućanu.</span>
+      </div></div>
+    </div>
+    <p class="panel-note" style="margin-bottom:12px;">Cijena boce podijeljena je s brojem litara, pa se velika pakiranja različitih veličina mogu izravno usporediti. Prikaz gleda datum „Do” u filterima na vrhu stranice i ne ovisi o filteru trgovina.</p>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Veličina</span><select id="bigSizeSel" aria-label="Veličina velikog pakiranja">
+        <option value="balon" selected>5–7 l</option><option value="5">5 l</option><option value="6">6 l</option><option value="7">7 l</option><option value="galon">Galon (15–19 l)</option>
+      </select></label>
+      <label class="tier-ctl"><span>Vrsta vode</span><select id="bigTypeSel" aria-label="Vrsta vode u velikom pakiranju">
+        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
+      </select></label>
+      <label class="tier-ctl"><span>Poredaj po</span><select id="bigSortSel" aria-label="Redoslijed velikih pakiranja">
+        <option value="liter" selected>Cijeni litre (najjeftinije prvo)</option><option value="price">Cijeni boce</option>
+      </select></label>
+    </div>
+    <div class="pack-chains">
+      <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
+      <div class="pack-chips" id="bigChainChips" role="group" aria-label="Lanci za velika pakiranja"></div>
+    </div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija litra u popisu</span><span class="lgd"><i style="background:#eda100"></i>na akciji</span></div>
+    <div class="table-wrap" id="bigWrap"></div>
+    <p class="panel-note" id="bigNote" style="margin-top:10px;"></p>
   </div>
 
   <footer>
