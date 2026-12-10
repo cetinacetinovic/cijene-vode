@@ -514,6 +514,41 @@
     return out;
   })();
 
+  // ---- listings filed under the wrong size, and water that isn't for drinking ----
+  // The source sometimes gets the size of an article wrong: Tommy's "Jamnica 1 l"
+  // at €5,31 is a pack, Konzum's "Donat 1 l" at €0,25 is a small bottle. Such a
+  // listing sits far from every other chain's price for the same brand and size,
+  // so each listing's recent typical price is compared with the median for that
+  // brand + size across chains; one under half of it, or over three times it, is
+  // taken off the page (petrol stations and kiosks really do charge about double,
+  // so double alone is not an error). Distilled / demineralised water (for irons and car
+  // batteries) is not drinking water and is taken off too.
+  const NOT_DRINKING_RE = /\bdesti|demineral|deioniz|\bdest\b|akumulator|za glacal/;
+  const BAD_LISTINGS = (function(){
+    const out = new Set();
+    const typical = new Map();   // pi -> recent typical price
+    const groups = new Map();    // brand|volKey -> [{pi, chain, p}]
+    for(let pi=0; pi<PRODUCTS.length; pi++){
+      if(NOT_DRINKING_RE.test(stripDia(PRODUCTS[pi][1]))){ out.add(pi); continue; }
+      const list = obsByProduct.get(pi);
+      if(!list || !list.length) continue;
+      const brand = PRODUCT_BRAND[pi], vk = PRODUCT_VOLUME_KEY[pi];
+      if(brand===UNKNOWN_BRAND || vk==='unknown' || vk==='pack') continue;
+      const p = medianOf(list.slice(-8).map(shelfPrice));
+      typical.set(pi, p);
+      const key = brand+'|'+vk;
+      if(!groups.has(key)) groups.set(key, []);
+      groups.get(key).push({ pi, chain: PRODUCTS[pi][0], p });
+    }
+    groups.forEach(list=>{
+      if(list.length < 4 || new Set(list.map(x=>x.chain)).size < 3) return;
+      const med = medianOf(list.map(x=>x.p));
+      list.forEach(x=>{ const r = x.p/med; if(r < 0.5 || r > 3.0) out.add(x.pi); });
+    });
+    return out;
+  })();
+  function isHidden(pi){ return SHADOW_LISTINGS.has(pi) || BAD_LISTINGS.has(pi); }
+
   // ---- promotions ("akcije") ----
   // The source marks a promotion itself: `special_price` is filled only while an
   // article is on offer, and `anchor_price` carries the regular price it is cut
@@ -773,19 +808,15 @@
     const p = PRODUCTS[pIdx];
     const [chain,name,brand,qty,unit] = p;
     if(!IMPORTANT_CHAINS_SET.has(chain)) return false;
-    if(SHADOW_LISTINGS.has(pIdx)) return false;
+    if(isHidden(pIdx)) return false;
     if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[pIdx])) return false;
     if(DELISTED.has(PRODUCT_BRAND[pIdx] + '|' + chain)) return false;
     if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[pIdx] + '|' + PRODUCT_VOLUME_KEY[pIdx])) return false;
     if(!POPULAR_BRANDS_SET.has(PRODUCT_BRAND[pIdx])) return false;
     if(state.popularBrand && PRODUCT_BRAND[pIdx]!==state.popularBrand) return false;
     if(state.popularChain && chain!==state.popularChain) return false;
-    if(!state.types.has(PRODUCT_WTYPE[pIdx])) return false;
-    if(state.volumes.size>0 && !state.volumes.has(PRODUCT_VOLUME_KEY[pIdx])) return false;
-    if(state.q){
-      const hay = stripDia(name+' '+brand);
-      if(!hay.includes(state.q)) return false;
-    }
+    // tables 1 and 2 sit in "Usporedi cijene" and have their own buttons, so the
+    // filters of the "Detaljno" group (type, size, search) don't reach them
     return true;
   }
   function getPopularProductIdxs(){
@@ -932,7 +963,7 @@
     const p = PRODUCTS[pIdx];
     const [chain,name,brand,qty,unit] = p;
     if(EXCLUDED_CHAINS.has(chain)) return false;
-    if(SHADOW_LISTINGS.has(pIdx)) return false;          // duplicate listing of the same article
+    if(isHidden(pIdx)) return false;          // duplicate listing of the same article
     if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[pIdx])) return false;
     if(DELISTED.has(PRODUCT_BRAND[pIdx] + '|' + chain)) return false;
     if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[pIdx] + '|' + PRODUCT_VOLUME_KEY[pIdx])) return false;
@@ -970,23 +1001,23 @@
   // tiers is typical, the most, and how the stores split between the tiers.
   const TIER_COLORS = ['var(--line)','color-mix(in srgb, var(--accent) 30%, transparent)','color-mix(in srgb, var(--accent) 52%, transparent)','color-mix(in srgb, var(--accent) 74%, transparent)','var(--accent)'];
   const TIER_LABELS = ['1 razina','2 razine','3 razine','4 razine','5+ razina'];
-  const TIERS_INTRO_OVERVIEW = 'Neki lanci nemaju jednu cijenu nego više <em>razina</em> ovisno o poslovnici — Tommy, na primjer, isti artikl istog dana prodaje po tri ili četiri različite cijene. Ovdje se za svaki lanac vidi koliko artikala ima više razina, koliko ih razina obično ima, najviše koliko, te koliko poslovnica spada u koju razinu. Odaberi marku (i veličinu) gore za točne razine cijena po lancima. Prikaz ne ovisi o filteru trgovina; gleda datum „Do" u filterima ispod.';
-  const TIERS_INTRO_DETAIL = 'Točne razine cijena za odabrani artikl: svaka cijena po kojoj lanac taj dan prodaje taj artikl i koliko poslovnica prodaje po toj cijeni. <span class="focus-legend-cheap">Najniža razina</span> u lancu je istaknuta, trakica ispod cijene pokazuje udio poslovnica. Prikaz ne ovisi o filteru trgovina; gleda datum „Do" u filterima ispod.';
+  const TIERS_INTRO_OVERVIEW = 'Neki lanci nemaju jednu cijenu nego više <em>razina</em> ovisno o poslovnici — Tommy, na primjer, isti artikl istog dana prodaje po tri ili četiri različite cijene. Ovdje se za svaki lanac vidi koliko artikala ima više razina, koliko ih razina obično ima, najviše koliko, te koliko poslovnica spada u koju razinu. Odaberi marku (i veličinu) gore za točne razine cijena po lancima. Prati vrstu vode i pretragu iz filtera ove cjeline i datum odabran na vrhu stranice.';
+  const TIERS_INTRO_DETAIL = 'Točne razine cijena za odabrani artikl: svaka cijena po kojoj lanac taj dan prodaje taj artikl i koliko poslovnica prodaje po toj cijeni. <span class="focus-legend-cheap">Najniža razina</span> u lancu je istaknuta, trakica ispod cijene pokazuje udio poslovnica. Prati vrstu vode i pretragu iz filtera ove cjeline i datum odabran na vrhu stranice.';
 
   // The panel has its own two pickers (marka + veličina) so an article can be
   // looked up here without disturbing the filters below; it still honours the
   // type filter and the search box, which define what counts as water at all.
-  function tierPanelIdxs(){
+  function tierPanelIdxs(useFilters=true){
     const out=[];
     for(let i=0;i<PRODUCTS.length;i++){
       const [chain,name,brand] = PRODUCTS[i];
       if(EXCLUDED_CHAINS.has(chain)) continue;
-      if(SHADOW_LISTINGS.has(i)) continue;
+      if(isHidden(i)) continue;
       if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[i])) continue;
       if(DELISTED.has(PRODUCT_BRAND[i] + '|' + chain)) continue;
       if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[i] + '|' + PRODUCT_VOLUME_KEY[i])) continue;
-      if(!state.types.has(PRODUCT_WTYPE[i])) continue;
-      if(state.q && !stripDia(name+' '+brand).includes(state.q)) continue;
+      if(useFilters && !state.types.has(PRODUCT_WTYPE[i])) continue;
+      if(useFilters && state.q && !stripDia(name+' '+brand).includes(state.q)) continue;
       out.push(i);
     }
     return out;
@@ -1224,7 +1255,7 @@
   function dailyChanges(dayIdx){
     const out = [];
     obsByProduct.forEach((list, pi)=>{
-      if(SHADOW_LISTINGS.has(pi)) return;
+      if(isHidden(pi)) return;
       if(state.volumes.size>0 && !state.volumes.has(PRODUCT_VOLUME_KEY[pi])) return;
       if(state.q && !stripDia(PRODUCTS[pi][1]+' '+PRODUCTS[pi][2]).includes(state.q)) return;
       if(state.changesScope==='popular' && !POPULAR_BRANDS_SET.has(PRODUCT_BRAND[pi])) return;
@@ -1933,7 +1964,7 @@
   function getPrivateLabelIdxs(){
     const out = [];
     for(let pi=0; pi<PRODUCTS.length; pi++){
-      if(!isPrivateLabel(pi) || SHADOW_LISTINGS.has(pi)) continue;
+      if(!isPrivateLabel(pi) || isHidden(pi)) continue;
       if(!state.types.has(PRODUCT_WTYPE[pi])) continue;
       if(state.volumes.size>0 && !state.volumes.has(PRODUCT_VOLUME_KEY[pi])) continue;
       if(state.q && !stripDia(PRODUCTS[pi][1]+' '+PRODUCTS[pi][2]).includes(state.q)) continue;
@@ -2017,6 +2048,25 @@
     wrap.innerHTML = html;
   }
 
+  // ---- table 1: its own size and chain buttons ----
+  const focusVols = new Set(), focusChains = new Set();
+  const focusChipsEl = document.getElementById('focusChainChips');
+  focusChipsEl.addEventListener('click', e=>{
+    const btn = e.target.closest('.pack-chip'); if(!btn) return;
+    const set = btn.dataset.kind==='vol' ? focusVols : focusChains, v = btn.dataset.v;
+    if(v==='*') set.clear(); else if(set.has(v)) set.delete(v); else set.add(v);
+    renderFocusMatrix();
+  });
+  function renderFocusChips(rows){
+    const vols = Array.from(new Set(rows.map(r=>r.volKey))).sort((a,b)=> VOLUME_ORDER.get(a)-VOLUME_ORDER.get(b));
+    const chains = FOCUS_CHAINS.filter(c=> rows.some(r=>r.chain===c));
+    const chip = (kind,v,label,on,all)=> `<button type="button" class="pack-chip${all?' pc-all':''}" data-kind="${kind}" data-v="${escapeHtml(v)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
+    let html = '<div class="focus-chip-row"><span class="focus-chip-label">Veličina</span>' + chip('vol','*','Sve',focusVols.size===0,true);
+    vols.forEach(v=> html += chip('vol',v,volumeBucketLabel(v),focusVols.has(v)));
+    html += '</div><div class="focus-chip-row"><span class="focus-chip-label">Lanci</span>' + chip('chain','*','Svi',focusChains.size===0,true);
+    chains.forEach(c=> html += chip('chain',c,chainLabel(c),focusChains.has(c)));
+    focusChipsEl.innerHTML = html + '</div>';
+  }
   function renderFocusMatrix(){
     const wrap = document.getElementById('focusMatrixWrap');
     const note = document.getElementById('focusNote');
@@ -2026,7 +2076,9 @@
       ? 'Vlastite marke lanaca jedna do druge: jedan redak = veličina i tip, u ćeliji svaki artikl robne marke tog lanca.'
       : 'Tko je koliko skup: jedan redak = marka + veličina, jedan stupac = lanac, u ćeliji zadnja cijena.';
     if(isPrivate) return renderPrivateLabelMatrix(wrap, note);
-    const rows = buildRows(getPopularProductIdxs());
+    const allRows = buildRows(getPopularProductIdxs()).filter(r=> r.volKey!=='unknown' && r.volKey!=='pack');
+    renderFocusChips(allRows);
+    const rows = focusVols.size ? allRows.filter(r=> focusVols.has(r.volKey)) : allRows;
     const groups = new Map(); // `${brand}||${volKey}` -> {brand, volKey, chains: Map(chain -> {sum,count,names})}
     rows.forEach(r=>{
       // 4 pack and 6 pack are a single, well-defined article (four or six 1,5 l
@@ -2054,21 +2106,22 @@
       note.textContent = '';
       return;
     }
-    note.textContent = `${list.length} artikala × ${FOCUS_CHAINS.length} lanaca`;
+    const SHOW_CHAINS = focusChains.size ? FOCUS_CHAINS.filter(c=> focusChains.has(c)) : FOCUS_CHAINS;
+    note.textContent = `${list.length} artikala × ${SHOW_CHAINS.length} ${pluralHr(SHOW_CHAINS.length,'lanac','lanca','lanaca')}`;
 
     let html = '<table class="matrix focus-table"><thead>';
-    html += `<tr class="grouprow"><th class="brand-head"></th><th colspan="${FOCUS_CHAINS.length}">cijena po lancu</th></tr>`;
+    html += `<tr class="grouprow"><th class="brand-head"></th><th colspan="${SHOW_CHAINS.length}">cijena po lancu</th></tr>`;
     html += '<tr class="colrow"><th class="brand-head">Artikl</th>';
-    FOCUS_CHAINS.forEach(c=> html += `<th>${chainLabel(c)}</th>`);
+    SHOW_CHAINS.forEach(c=> html += `<th>${chainLabel(c)}</th>`);
     html += '</tr></thead><tbody>';
     list.forEach(g=>{
       // the price most of the chain's stores actually charge, so a one-store duplicate
       // listing can't drag the cell to a price nobody pays
-      const vals = FOCUS_CHAINS.map(c=>{ const o=g.chains.get(c); return o ? chainShelfPrice(o.rows) : null; });
+      const vals = SHOW_CHAINS.map(c=>{ const o=g.chains.get(c); return o ? chainShelfPrice(o.rows) : null; });
       const present = vals.filter(v=>v!==null);
       const minV = Math.min(...present);
       html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(g.brand))} <span class="focus-vol"><span class="focus-dot">· </span>${volumeBucketLabel(g.volKey)}</span></td>`;
-      FOCUS_CHAINS.forEach((c,i)=>{
+      SHOW_CHAINS.forEach((c,i)=>{
         const v = vals[i];
         if(v===null){ html += '<td class="num empty-cell">–</td>'; return; }
         const o = g.chains.get(c);
@@ -2247,7 +2300,7 @@
     for(let i=0;i<PRODUCTS.length;i++){
       const [chain,name,brand] = PRODUCTS[i];
       if(!IMPORTANT_CHAINS_SET.has(chain)) continue;
-      if(SHADOW_LISTINGS.has(i)) continue;
+      if(isHidden(i)) continue;
       if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[i]) || DELISTED.has(PRODUCT_BRAND[i]+'|'+chain)) continue;
       if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[i]+'|'+PRODUCT_VOLUME_KEY[i])) continue;
       if(!POPULAR_BRANDS_SET.has(PRODUCT_BRAND[i])) continue;
@@ -2550,7 +2603,7 @@
   // panels — independent of the "Trgovine"/brand-compare filters above, so this
   // section keeps working across all chains no matter what's picked up there.
   function promoMatrixIdxs(){
-    return tierPanelIdxs().filter(i=>
+    return tierPanelIdxs(false).filter(i=>
       (!state.promoFilterBrand || PRODUCT_BRAND[i]===state.promoFilterBrand) &&
       (!state.promoFilterVol || PRODUCT_VOLUME_KEY[i]===state.promoFilterVol));
   }
@@ -2586,7 +2639,7 @@
   function renderPromoMatrix(matchIdxs){
     const wrap = document.getElementById('promoMatrixWrap');
     const note = document.getElementById('promoNote');
-    renderPromoFilterControls(tierPanelIdxs());
+    renderPromoFilterControls(tierPanelIdxs(false));
     // A single brand picked with "sve veličine" left open would otherwise
     // collapse every size into one summed row - break it down by size instead,
     // since that's exactly the case where "which size is on promo" is the
@@ -2788,7 +2841,7 @@
   // bottles, so the gratis ones count too (PRODUCT_PACK_MULT already adds them up).
   function packEligible(i){
     const chain = PRODUCTS[i][0];
-    if(EXCLUDED_CHAINS.has(chain) || SHADOW_LISTINGS.has(i)) return false;
+    if(EXCLUDED_CHAINS.has(chain) || isHidden(i)) return false;
     if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[i]) || DELISTED.has(PRODUCT_BRAND[i] + '|' + chain)) return false;
     const wt = PRODUCT_WTYPE[i];
     return wt==='negazirana' || wt==='gazirana';
@@ -2831,6 +2884,18 @@
     packChainChips.innerHTML = html;
   }
 
+  // long lists open with the first rows only, and a button shows the rest
+  const TABLE_PREVIEW = 15;
+  let packShowAll = false, bigShowAll = false;
+  function moreButton(kind, total, open){
+    if(total <= TABLE_PREVIEW) return '';
+    return `<button type="button" class="preset-chip table-more" data-more="${kind}">${open ? 'Prikaži manje' : 'Prikaži sve (' + total + ')'}</button>`;
+  }
+  document.addEventListener('click', e=>{
+    const b = e.target.closest('.table-more'); if(!b) return;
+    if(b.dataset.more==='pack'){ packShowAll = !packShowAll; renderPackPanel(); if(!packShowAll) document.getElementById('sec-pakiranja').scrollIntoView({block:'start'}); }
+    if(b.dataset.more==='big'){ bigShowAll = !bigShowAll; renderBigPanel(); if(!bigShowAll) document.getElementById('sec-velika').scrollIntoView({block:'start'}); }
+  });
   function renderPackPanel(){
     const wrap = document.getElementById('packWrap');
     const note = document.getElementById('packNote');
@@ -2887,6 +2952,8 @@
 
 
     const minBottle = Math.min(...rows.map(r=>r.perBottle));
+    const allCount = rows.length;
+    if(!packShowAll) rows = rows.slice(0, TABLE_PREVIEW);
     let html = '<table class="matrix pack-table"><thead><tr class="colrow">'
       + '<th class="brand-head">Pakiranje</th><th class="pp-hide-m">Lanac</th><th class="num"><span class="pp-long">Cijena pakiranja</span><span class="pp-short">Paket</span></th>'
       + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th>'
@@ -2913,15 +2980,15 @@
         + `<td class="num" title="${escapeHtml(saveTitle)}">${saveCell}</td></tr>`;
     });
     html += '</tbody></table>';
+    html += moreButton('pack', allCount, packShowAll);
     wrap.innerHTML = html;
-    note.textContent = `${rows.length} ${pluralHr(rows.length,'pakiranje','pakiranja','pakiranja')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}. Ušteda „−20 %” znači da je boca u pakiranju 20 % jeftinija nego kad je kupiš pojedinačno.`;
+    note.textContent = `${allCount} ${pluralHr(allCount,'pakiranje','pakiranja','pakiranja')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}. Ušteda „−20 %” znači da je boca u pakiranju 20 % jeftinija nego kad je kupiš pojedinačno.`;
   }
 
 
   // ================= VELIKA PAKIRANJA (5–7 l, galon) =================
   // Big bottles come in 5, 6 and 7 l, so the only fair comparison is the price of
   // one litre. Chain buttons work like the ones in Promo pakiranja.
-  const NOT_DRINKING_RE = /\bdesti|demineral|deioniz|\bdest\b|akumulator/;
   const BIG_IDXS = [];
   for(let i=0;i<PRODUCTS.length;i++){
     if(!packEligible(i) || PRODUCT_PACK_MULT[i]>1) continue;
@@ -3011,6 +3078,8 @@
       return;
     }
     const minL = Math.min(...rows.map(r=>r.perLiter));
+    const allCount = rows.length;
+    if(!bigShowAll) rows = rows.slice(0, TABLE_PREVIEW);
     const fmtL = (l)=> (Math.round(l*100)/100).toLocaleString('hr-HR') + ' l';
     let html = '<table class="matrix pack-table big-table"><thead><tr class="colrow">'
       + '<th class="brand-head">Artikl</th><th class="pp-hide-m">Lanac</th>'
@@ -3027,8 +3096,43 @@
         + `<td class="num pp-bottle${cheap?' pp-cheap':''}">${fmtEUR(r.perLiter)}</td></tr>`;
     });
     html += '</tbody></table>';
+    html += moreButton('big', allCount, bigShowAll);
     wrap.innerHTML = html;
-    note.textContent = `${rows.length} ${pluralHr(rows.length,'artikl','artikla','artikala')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}.`;
+    note.textContent = `${allCount} ${pluralHr(allCount,'artikl','artikla','artikala')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}.`;
+  }
+
+  // ---- summary under the masthead ----
+  const topDateSel = document.getElementById('topDateSel');
+  topDateSel.innerHTML = DATES.slice().reverse().map(d=>`<option value="${d}">${fmtDate(d)}</option>`).join('');
+  topDateSel.addEventListener('change', ()=> setDateTo(topDateSel.value));
+  document.getElementById('mastUpdated').textContent = 'ažurirano ' + fmtDate(DATES[DATES.length-1]);
+  function renderSummary(){
+    topDateSel.value = state.dateTo;
+    const el = document.getElementById('summaryCards');
+    const card = (href, label, value, unit, sub)=> `<a href="${href}"><div class="pack-card"><div class="pack-card-label">${label}</div><div class="pack-card-value">${value}${unit?`<small>${unit}</small>`:''}</div><div class="pack-card-sub">${sub}</div></div></a>`;
+    // cheapest 1,5 l still water of a real brand in the big chains, on the chosen day
+    const bottleIdxs = []; for(let i=0;i<PRODUCTS.length;i++){ if(isPopularProduct(i) && PRODUCT_VOLUME_KEY[i]==='s15' && PRODUCT_WTYPE[i]==='negazirana') bottleIdxs.push(i); }
+    const bottles = buildRows(bottleIdxs);
+    let html = '';
+    if(bottles.length){
+      const b = bottles.reduce((m,r)=> r.price<m.price ? r : m, bottles[0]);
+      html += card('#sec-fokus','Najjeftinija boca 1,5 l', fmtEUR(b.price), '', `${escapeHtml(brandLabel(PRODUCT_BRAND[b.pi]))}, ${escapeHtml(chainLabel(b.chain))}${b.onPromo?' · na akciji':''}`);
+    }
+    const packIdxs = PACK_IDXS.filter(i=> PRODUCT_VOLUME_KEY[i]==='pack6' && !CARTON_NOTE_RE.test(PRODUCTS[i][1]));
+    const packs = buildRows(packIdxs).map(r=> Object.assign(r,{per:r.price/PRODUCT_PACK_MULT[r.pi]})).filter(r=> r.per>=PACK_MIN_BOTTLE && PRODUCT_BRAND[r.pi]!==UNKNOWN_BRAND);
+    if(packs.length){
+      const p = packs.reduce((m,r)=> r.per<m.per ? r : m, packs[0]);
+      html += card('#sec-pakiranja','Najjeftinija boca u 6 packu', fmtEUR(p.per), '/ boca', `${escapeHtml(brandLabel(PRODUCT_BRAND[p.pi]))}, ${escapeHtml(chainLabel(p.chain))} · ${fmtEUR(p.price)} za 6`);
+    }
+    const big = buildRows(BIG_IDXS.filter(i=> PRODUCT_VOLUME_KEY[i]==='balon')).filter(r=> r.volLiters>0).map(r=> Object.assign(r,{pl:r.price/r.volLiters})).filter(r=> r.pl>=BIG_MIN_LITER);
+    if(big.length){
+      const g = big.reduce((m,r)=> r.pl<m.pl ? r : m, big[0]);
+      const gb = brandLabel(PRODUCT_BRAND[g.pi]);
+      html += card('#sec-velika','Najjeftinija litra (5–7 l)', fmtEUR(g.pl), '/ l', `${escapeHtml(gb!==UNKNOWN_BRAND?gb:g.name)} ${String(Math.round(g.volLiters*10)/10).replace('.',',')} l, ${escapeHtml(chainLabel(g.chain))}`);
+    }
+    const promoRows = buildRows(bottleIdxs.length ? (function(){ const o=[]; for(let i=0;i<PRODUCTS.length;i++){ if(isPopularProduct(i)) o.push(i); } return o; })() : []).filter(r=> r.onPromo);
+    html += card('#sec-akcije','Na akciji', String(promoRows.length), pluralHr(promoRows.length,'artikl','artikla','artikala'), 'poznatih marki u velikim lancima');
+    el.innerHTML = html;
   }
 
   function render(){
@@ -3050,12 +3154,13 @@
     renderGrowthPanel();
     renderPackPanel();
     renderBigPanel();
+    renderSummary();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
   document.getElementById('footUpdated').textContent = fmtDate(DATES[DATES.length-1]);
   document.getElementById('footShadow').textContent =
-    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica.`;
+    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće.`;
 
   render();
   window.addEventListener('resize', ()=>{ render(); });

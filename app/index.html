@@ -778,6 +778,41 @@
   table.pack-table tbody tr td.pp-cheap, table.pack-table tbody tr:nth-child(even) td.pp-cheap{ background:color-mix(in srgb, var(--accent) 20%, var(--surface-raised)); color:var(--accent-ink); }
   #bigWrap{ max-height:none; }
   table.big-table thead tr.colrow th{ top:0; }
+  /* ===== cjeline, sažetak ===== */
+  .group{ margin:34px 0 0; }
+  .group-head{ display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; margin:0 4px 14px; padding-bottom:10px; border-bottom:2px solid var(--line); }
+  .group-head h2{ margin:0; font-family:"Fraunces", Georgia, serif; font-size:26px; font-weight:600; letter-spacing:-.01em; color:var(--ink); }
+  .group-head p{ margin:0; font-size:13.5px; color:var(--ink-muted); }
+  .secnav .secnav-group{ font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--brand-ink); margin:0 2px 0 10px; }
+  .secnav .secnav-group:first-child{ margin-left:0; }
+  .masthead-updated{ white-space:nowrap; margin-left:10px; padding:2px 9px; border-radius:999px; background:rgba(255,255,255,.16); color:#fff; letter-spacing:.02em; text-transform:none; font-weight:600; }
+  .masthead-updated:empty{ display:none; }
+  .summary{ display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; margin:4px 0 6px; }
+  .summary-date{ display:flex; flex-direction:column; justify-content:center; gap:6px; padding:12px 16px; background:var(--surface-raised); border:1px solid var(--border); border-radius:14px; font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--brand-ink); }
+  .summary-date select{ font-size:14px; padding:7px 10px; min-width:170px; text-transform:none; letter-spacing:0; font-weight:500; }
+  .summary-cards{ flex:1 1 520px; display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:12px; }
+  .summary-cards .pack-card-value{ font-size:24px; }
+  .summary-cards a{ color:inherit; text-decoration:none; display:block; }
+  .summary-cards a .pack-card{ height:100%; box-sizing:border-box; transition:border-color .12s, transform .12s; }
+  .summary-cards a:hover .pack-card{ border-color:var(--brand); transform:translateY(-1px); }
+  .quick-filter{ display:none !important; }
+  .table-more{ margin-top:12px; }
+  .masthead .lede strong{ color:#fff; font-weight:600; }
+  @media (max-width:640px){
+    .group{ margin-top:24px; }
+    .group-head h2{ font-size:21px; }
+    .group-head p{ font-size:12.5px; }
+    .secnav .secnav-group{ display:none; }
+    .summary-date{ flex:1 1 100%; flex-direction:row; align-items:center; justify-content:space-between; padding:10px 12px; }
+    .summary-date select{ min-width:0; }
+    .summary-cards{ grid-template-columns:1fr 1fr; gap:8px; }
+    .summary-cards .pack-card-value{ font-size:19px; }
+    .masthead-updated{ display:inline-block; margin:6px 0 0; }
+  }
+  .focus-chip-row{ display:flex; flex-wrap:wrap; gap:7px; align-items:center; width:100%; }
+  .focus-chip-row + .focus-chip-row{ margin-top:8px; }
+  .focus-chip-label{ font-size:12px; font-weight:600; color:var(--ink-2); min-width:62px; }
+  @media (max-width:640px){ .focus-chip-label{ width:100%; } }
 </style>
 
 <div class="wrap">
@@ -787,54 +822,41 @@
       <path d="M0 100 C 200 60, 350 140, 550 100 S 850 60, 1000 100 S 1150 130, 1200 105 V160 H0Z" fill="currentColor" opacity=".14"/>
     </svg>
     <div class="masthead-inner">
-      <p class="eyebrow"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.4 0-.7.2-.9.5C9.4 5.6 5 11.4 5 15a7 7 0 0 0 14 0c0-3.6-4.4-9.4-6.1-12-.2-.3-.5-.5-.9-.5z" fill="currentColor"/></svg>cijene.dev · arhiva cijena</p>
+      <p class="eyebrow"><svg class="drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c-.4 0-.7.2-.9.5C9.4 5.6 5 11.4 5 15a7 7 0 0 0 14 0c0-3.6-4.4-9.4-6.1-12-.2-.3-.5-.5-.9-.5z" fill="currentColor"/></svg>cijene.dev · arhiva cijena<span class="masthead-updated" id="mastUpdated"></span></p>
       <h1>Cijena vode kroz vrijeme</h1>
-      <p class="lede">Tjedni presjek cijena flaširane vode (negazirana i gazirana) u hrvatskim trgovačkim lancima, izgrađen iz dnevnih arhiva <a href="https://cijene.dev" target="_blank" rel="noopener">cijene.dev</a>. Na vrhu su najpopularnije marke u najjačim dućanima; ispod toga filteri i grafovi za dublju usporedbu, pa akcije po markama i lancima, a na dnu puni popis svih artikala.</p>
+      <p class="lede">Tjedni presjek cijena flaširane vode (negazirana i gazirana) u hrvatskim trgovačkim lancima, izgrađen iz dnevnih arhiva <a href="https://cijene.dev" target="_blank" rel="noopener">cijene.dev</a>. Stranica ima tri cjeline: <strong>usporedba cijena</strong> po lancima i pakiranjima, <strong>promjene i akcije</strong>, a na dnu <strong>detaljno</strong>, s filterima, grafovima i popisom svih artikala.</p>
     </div>
   </header>
 
 
   <nav class="secnav" aria-label="Dijelovi stranice">
-    <span class="secnav-label">Skoči na</span>
-    <a href="#sec-promjene">00 · Promjene od jučer</a>
-    <a href="#sec-fokus">01 · Marke u dućanima</a>
-    <a href="#sec-razine">02 · Razine cijena</a>
-    <a href="#sec-filteri">03 · Filteri i grafovi</a>
-    <a href="#sec-marke">04 · Marke po dućanima</a>
-    <a href="#sec-akcije">05 · Akcije</a>
-    <a href="#sec-proizvodi">06 · Svi proizvodi</a>
-    <a href="#sec-rast">07 · Rast cijena</a>
-    <a href="#sec-pakiranja">08 · Promo pakiranja</a>
-    <a href="#sec-velika">09 · Velika pakiranja</a>
+    <span class="secnav-group">Usporedi cijene</span>
+    <a href="#sec-fokus">1 · Marke u dućanima</a>
+    <a href="#sec-svi-artikli">2 · Svi artikli marki</a>
+    <a href="#sec-pakiranja">3 · Promo pakiranja</a>
+    <a href="#sec-velika">4 · Velika pakiranja</a>
+    <span class="secnav-group">Promjene i akcije</span>
+    <a href="#sec-promjene">5 · Promjene od jučer</a>
+    <a href="#sec-akcije">6 · Akcije</a>
+    <a href="#sec-rast">7 · Rast cijena</a>
+    <span class="secnav-group">Detaljno</span>
+    <a href="#sec-filteri">8 · Filteri i grafovi</a>
+    <a href="#sec-marke">9 · Marke po dućanima</a>
+    <a href="#sec-proizvodi">10 · Svi proizvodi</a>
+    <a href="#sec-razine">11 · Razine cijena</a>
   </nav>
 
-  <div class="hero" id="hero"></div>
-
-  <div class="panel" id="sec-promjene">
-    <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">00</span><div>
-        <span class="panel-title">Što se promijenilo od jučer</span>
-        <span class="panel-purpose">Artikli kojima se cijena promijenila u zadnjoj dnevnoj snimci, najveća promjena prva.</span>
-      </div></div>
-      <div class="chart-tabs" id="changesScopeTabs">
-        <button class="tab-btn" data-scope="popular" aria-selected="true">Popularne marke</button>
-        <button class="tab-btn" data-scope="all" aria-selected="false">Svi artikli</button>
-      </div>
-    </div>
-    <span class="panel-note" id="changesNote" style="display:block;margin:-6px 0 10px;"></span>
-    <div class="table-wrap" id="changesWrap"></div>
-    <button type="button" class="preset-chip" id="changesMore" hidden style="margin-top:10px;"></button>
+  <div class="summary" id="summary">
+    <label class="summary-date"><span>Cijene na dan</span><select id="topDateSel" aria-label="Datum cijena"></select></label>
+    <div class="summary-cards" id="summaryCards"></div>
   </div>
 
-  <div class="quick-filter">
-    <span class="quick-filter-label">Veličina:</span>
-    <div class="chips" id="volumeChipsTop"></div>
-    <button type="button" class="preset-chip" id="volumeClearTop" hidden>Sve veličine</button>
-  </div>
+  <section class="group" id="grp-usporedi">
+    <div class="group-head"><h2>Usporedi cijene</h2><p>Gdje je koja voda najjeftinija: iste marke po lancima, pakiranja od 4 i 6 boca i velike boce.</p></div>
 
   <div class="panel" id="sec-fokus">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">01</span><div>
+      <div class="panel-heading"><span class="sec-badge">1</span><div>
         <span class="panel-title" id="focusTitle">Najpopularnije marke u najjačim dućanima</span>
         <span class="panel-purpose" id="focusPurpose">Tko je koliko skup: jedan redak = marka + veličina, jedan stupac = lanac, u ćeliji zadnja cijena.</span>
       </div></div>
@@ -844,12 +866,16 @@
       </div>
     </div>
     <span class="panel-note" id="focusNote" style="display:block;margin:-6px 0 10px;"></span>
-    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Zadnja cijena istog artikla (marka + veličina) u deset najbitnijih lanaca: Konzum, Kaufland, Lidl, Spar, Plodine, Studenac, Ribola, Tommy, Metro i Eurospin. <span class="focus-legend-cheap">Najjeftiniji lanac</span> u retku je istaknut, a cijena <span class="focus-legend-promo">na akciji</span> je požućena. Prikaz ne ovisi o filteru trgovina ispod; ovisi o razdoblju, tipu vode, veličini i pretrazi.<br><br><strong>Robne marke</strong> uspoređuje vlastite marke lanaca: Konzum (Moj dan), Kaufland (K-Classic), Lidl (Saguaro), Spar (S-Budget, Despar, Spar), Eurospin (No Brand, Blues, Ginevra) i Plodine (Elan, Plodine). Konzum od svojih robnih marki drži samo jednu pitku vodu (Moj dan) — pod „K Plus” vode nema, a „Dax” je destilirana pa je izostavljena; zato mu je stupac gotovo prazan. Jedan redak = veličina i tip (negazirana / gazirana posebno, jer iste marke često različito naplaćuju jednu i drugu). U ćeliji je svaki artikl robne marke tog lanca posebno, od najjeftinijeg, s markom i nazivom ispod cijene. Istaknut je najjeftiniji lanac u retku. Destilirana voda i voda s okusom nisu uključene.</p></details>
+    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Zadnja cijena istog artikla (marka + veličina) u deset najbitnijih lanaca: Konzum, Kaufland, Lidl, Spar, Plodine, Studenac, Ribola, Tommy, Metro i Eurospin. <span class="focus-legend-cheap">Najjeftiniji lanac</span> u retku je istaknut, a cijena <span class="focus-legend-promo">na akciji</span> je požućena. Tablica ima svoje gumbe za veličinu i lance, iznad nje.<br><br><strong>Robne marke</strong> uspoređuje vlastite marke lanaca: Konzum (Moj dan), Kaufland (K-Classic), Lidl (Saguaro), Spar (S-Budget, Despar, Spar), Eurospin (No Brand, Blues, Ginevra) i Plodine (Elan, Plodine). Konzum od svojih robnih marki drži samo jednu pitku vodu (Moj dan) — pod „K Plus” vode nema, a „Dax” je destilirana pa je izostavljena; zato mu je stupac gotovo prazan. Jedan redak = veličina i tip (negazirana / gazirana posebno, jer iste marke često različito naplaćuju jednu i drugu). U ćeliji je svaki artikl robne marke tog lanca posebno, od najjeftinijeg, s markom i nazivom ispod cijene. Istaknut je najjeftiniji lanac u retku. Destilirana voda i voda s okusom nisu uključene.</p></details>
+    <div class="pack-chains" id="focusChainBox">
+      <span class="pack-chains-label">Odaberi veličine i lance <small>(klikni, više ih može odjednom)</small></span>
+      <div class="pack-chips" id="focusChainChips" role="group" aria-label="Lanci u tablici marki"></div>
+    </div>
     <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftiniji lanac u retku</span><span class="lgd"><i style="background:var(--yellow-ink)"></i>cijena je na akciji</span><span class="lgd"><i style="background:var(--line-strong)"></i>lanac nema taj artikl</span></div>
     <div class="table-wrap" id="focusMatrixWrap"></div>
 
-    <div class="section-head">
-      <div class="panel-heading"><span class="sec-badge">01b</span><div>
+    <div class="section-head" id="sec-svi-artikli">
+      <div class="panel-heading"><span class="sec-badge">2</span><div>
         <span class="panel-title">Svi artikli tih marki</span>
         <span class="panel-purpose">Isti izbor marki, ali artikl po artikl — sa zadnjom cijenom, promjenom u 90 dana i trendom.</span>
       </div></div>
@@ -879,30 +905,164 @@
     </div>
   </div>
 
-  <div class="panel" id="sec-razine">
+  <div class="panel" id="sec-pakiranja">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">02</span><div>
-        <span class="panel-title">Razine cijena po lancu</span>
-        <span class="panel-purpose">Koliko različitih cijena isti artikl ima unutar jednog lanca — odaberi marku i veličinu za točne razine.</span>
+      <div class="panel-heading"><span class="sec-badge">3</span><div>
+        <span class="panel-title">Promo pakiranja</span>
+        <span class="panel-purpose">Pakiranja od 4 i 6 boca (1,5 l): koliko zapravo plaćaš jednu bocu i isplati li se uzeti pakiranje.</span>
       </div></div>
-      <span class="panel-note" id="tiersNote"></span>
     </div>
-    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body" id="tiersIntro"></p></details>
+    <details class="howto"><summary>Kako čitati ovaj dio</summary><p class="howto-body">Cijena pakiranja podijeljena je s brojem boca u njemu, pa se vidi cijena jedne boce. Kod akcija „4+2 gratis” ili „5+1” broje se sve boce, i one gratis. Stupac <strong>Ušteda</strong> uspoređuje cijenu boce u pakiranju s cijenom iste marke u pojedinačnoj boci od 1,5 l u istom lancu. Cijene su na dan odabran na vrhu stranice.</p></details>
     <div class="tier-controls">
-      <label class="tier-ctl"><span>Marka</span><select id="tierBrandSel" aria-label="Marka za razine cijena"></select></label>
-      <label class="tier-ctl"><span>Veličina</span><select id="tierVolSel" aria-label="Veličina za razine cijena"></select></label>
-      <button type="button" class="preset-chip" id="tierReset" hidden>Natrag na pregled svih lanaca</button>
+      <label class="tier-ctl"><span>Pakiranje</span><select id="packSizeSel" aria-label="Veličina pakiranja">
+        <option value="all" selected>4 i 6 pack</option><option value="pack4">4 pack</option><option value="pack6">6 pack</option>
+      </select></label>
+      <label class="tier-ctl"><span>Vrsta vode</span><select id="packTypeSel" aria-label="Vrsta vode u pakiranju">
+        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
+      </select></label>
+      <label class="tier-ctl"><span>Poredaj po</span><select id="packSortSel" aria-label="Redoslijed pakiranja">
+        <option value="bottle" selected>Cijeni boce (najjeftinije prvo)</option><option value="pack">Cijeni pakiranja</option><option value="saving">Najvećoj uštedi</option>
+      </select></label>
     </div>
-    <div class="tbl-legend" id="tiersLegendTop"><span class="lgd"><i style="background:var(--accent)"></i>najniža razina u lancu</span><span class="lgd">Razina = jedna cijena koju plaćaš u dijelu poslovnica tog lanca</span></div>
-    <div class="table-wrap" id="tiersWrap"></div>
-    <div class="promo-legend" id="tiersLegend"></div>
+    <div class="pack-chains">
+      <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
+      <div class="pack-chips" id="packChainChips" role="group" aria-label="Lanci za pakiranja"></div>
+    </div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija boca u popisu</span><span class="lgd"><i style="background:#eda100"></i>akcijsko pakiranje (4+2, 5+1) ili akcija</span></div>
+    <div class="table-wrap" id="packWrap"></div>
+    <p class="panel-note" id="packNote" style="margin-top:10px;"></p>
   </div>
+
+  <div class="panel" id="sec-velika">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">4</span><div>
+        <span class="panel-title">Velika pakiranja</span>
+        <span class="panel-purpose">Boce od 5, 6 i 7 litara (i galoni): koliko košta litra vode u kojem dućanu.</span>
+      </div></div>
+    </div>
+    <details class="howto"><summary>Kako čitati ovaj dio</summary><p class="howto-body">Cijena boce podijeljena je s brojem litara, pa se velika pakiranja različitih veličina mogu izravno usporediti. Cijene su na dan odabran na vrhu stranice.</p></details>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Veličina</span><select id="bigSizeSel" aria-label="Veličina velikog pakiranja">
+        <option value="balon" selected>5–7 l</option><option value="5">5 l</option><option value="6">6 l</option><option value="7">7 l</option><option value="galon">Galon (15–19 l)</option>
+      </select></label>
+      <label class="tier-ctl"><span>Vrsta vode</span><select id="bigTypeSel" aria-label="Vrsta vode u velikom pakiranju">
+        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
+      </select></label>
+      <label class="tier-ctl"><span>Poredaj po</span><select id="bigSortSel" aria-label="Redoslijed velikih pakiranja">
+        <option value="liter" selected>Cijeni litre (najjeftinije prvo)</option><option value="price">Cijeni boce</option>
+      </select></label>
+    </div>
+    <div class="pack-chains">
+      <span class="pack-chains-label">Marke</span>
+      <div class="pack-chips" id="bigBrandChips" role="group" aria-label="Marke za velika pakiranja"></div>
+    </div>
+    <div class="pack-chains">
+      <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
+      <div class="pack-chips" id="bigChainChips" role="group" aria-label="Lanci za velika pakiranja"></div>
+    </div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija litra u popisu</span><span class="lgd"><i style="background:#eda100"></i>na akciji</span></div>
+    <div class="table-wrap" id="bigWrap"></div>
+    <p class="panel-note" id="bigNote" style="margin-top:10px;"></p>
+  </div>
+  </section>
+
+  <section class="group" id="grp-promjene">
+    <div class="group-head"><h2>Promjene i akcije</h2><p>Što je poskupjelo ili pojeftinilo, koje su akcije u tijeku i kako cijene rastu kroz vrijeme.</p></div>
+
+  <div class="panel" id="sec-promjene">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">5</span><div>
+        <span class="panel-title">Što se promijenilo od jučer</span>
+        <span class="panel-purpose">Artikli kojima se cijena promijenila u zadnjoj dnevnoj snimci, najveća promjena prva.</span>
+      </div></div>
+      <div class="chart-tabs" id="changesScopeTabs">
+        <button class="tab-btn" data-scope="popular" aria-selected="true">Popularne marke</button>
+        <button class="tab-btn" data-scope="all" aria-selected="false">Svi artikli</button>
+      </div>
+    </div>
+    <span class="panel-note" id="changesNote" style="display:block;margin:-6px 0 10px;"></span>
+    <div class="table-wrap" id="changesWrap"></div>
+    <button type="button" class="preset-chip" id="changesMore" hidden style="margin-top:10px;"></button>
+  </div>
+
+  <div class="panel" id="sec-akcije">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">6</span><div>
+        <span class="panel-title">Akcije po markama i dućanima</span>
+        <span class="panel-purpose">Tko koliko često i koliko duboko snižava — broj akcija i prosječni popust.</span>
+      </div></div>
+      <div class="chart-tabs" id="promoMetricTabs">
+        <button class="tab-btn" data-metric="count" aria-selected="true">Broj akcija</button>
+        <button class="tab-btn" data-metric="depth" aria-selected="false">Prosječni popust</button>
+      </div>
+    </div>
+    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Koliko je puta svaka marka bila na akciji u svakom lancu unutar odabranog razdoblja. Akcije su <strong>službene oznake iz izvornih podataka</strong> (trgovac sam označava akcijsku cijenu i redovnu cijenu s koje je snižena), ne procjena iz kretanja cijene. <strong>Broj akcija</strong> broji zasebne akcije (uzastopni tjedni = jedna akcija), a <strong>Prosječni popust</strong> je medijan sniženja u odnosu na redovnu cijenu. Prikazane su samo marke s barem jednom akcijom u razdoblju.</p></details>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Razdoblje od</span><select id="promoDateFromSel" aria-label="Razdoblje od"></select></label>
+      <label class="tier-ctl"><span>do</span><select id="promoDateToSel" aria-label="Razdoblje do"></select></label>
+      <label class="tier-ctl"><span>Marka</span><select id="promoFilterBrandSel" aria-label="Marka za filtar akcija"></select></label>
+      <label class="tier-ctl"><span>Veličina</span><select id="promoFilterVolSel" aria-label="Veličina za filtar akcija"></select></label>
+    </div>
+    <div class="tbl-legend"><span class="lgd">Tamnija ćelija = više akcija / dublji popust</span></div>
+    <div class="table-wrap" id="promoMatrixWrap"></div>
+    <p class="panel-note" id="promoNote" style="margin-top:12px;"></p>
+
+    <div class="promo-section-head">
+      <span class="panel-title">Kalendar akcija</span>
+      <select id="promoBrandSelect" aria-label="Marka za kalendar akcija"></select>
+    </div>
+    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Tjedan po tjedan, u kojim je lancima odabrana marka bila na akciji — pokazuje ritam akcija i preklapaju li se akcije istog proizvođača u više lanaca istovremeno. Tamnije polje znači dublji popust.</p>
+    <div class="table-wrap" id="promoCalWrap"></div>
+    <div class="promo-legend" id="promoLegend"></div>
+  </div>
+
+  <div class="panel" id="sec-rast">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">7</span><div>
+        <span class="panel-title">Dugoročni rast cijena</span>
+        <span class="panel-purpose">Je li cijena trajno porasla — akcije se ne broje. Ima svoje razdoblje, desno.</span>
+      </div></div>
+      <div class="grow-period">
+        <span class="grow-period-label">Razdoblje</span>
+        <select id="growthFromSel" aria-label="Od datuma za rast cijena"></select>
+        <span class="date-range-sep">–</span>
+        <select id="growthToSel" aria-label="Do datuma za rast cijena"></select>
+        <button type="button" class="preset-chip" data-growth-preset="13">3 mj</button>
+        <button type="button" class="preset-chip" data-growth-preset="26">6 mj</button>
+        <button type="button" class="preset-chip" data-growth-preset="52">12 mj</button>
+        <button type="button" class="preset-chip" data-growth-preset="all">Sve</button>
+      </div>
+    </div>
+    <details class="howto"><summary>Kako čitati ovaj dio</summary><p class="howto-body">Koliko je artikl stvarno poskupio u razdoblju koje odabereš gore desno — <strong>bez akcija</strong>. Akcijski tjedan ne ulazi u računicu (umjesto akcijske uzima se redovna cijena koju trgovac uz nju prijavljuje), a promjena se broji tek kad nova cijena <em>ostane</em> barem odabrani broj tjedana — jednotjedni skok tako ne može proći kao poskupljenje. Uspoređuje se prva stabilna razina cijene u razdoblju sa zadnjom. Ovaj prikaz ima svoje razdoblje.</p></details>
+    <p class="panel-note" id="growthNote" style="margin-bottom:14px;"></p>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Marka</span><select id="growthBrandSel" aria-label="Marka za dugoročni rast"></select></label>
+      <label class="tier-ctl"><span>Veličina</span><select id="growthVolSel" aria-label="Veličina za dugoročni rast"></select></label>
+      <label class="tier-ctl"><span>Nova cijena mora trajati</span><select id="growthHoldSel" aria-label="Minimalno trajanje nove cijene">
+        <option value="2">2 tjedna</option><option value="3" selected>3 tjedna</option><option value="4">4 tjedna</option><option value="6">6 tjedana</option>
+      </select></label>
+      <label class="tier-ctl"><span>Prikaži</span><select id="growthMetricSel" aria-label="Mjera rasta">
+        <option value="pct" selected>Ukupnu promjenu (%)</option><option value="annual">Godišnju stopu (%)</option><option value="abs">Promjenu u eurima</option>
+      </select></label>
+      <label class="tier-ctl"><span>Artikli</span><select id="growthScopeSel" aria-label="Koje artikle prikazati">
+        <option value="changed" selected>Samo oni kojima se cijena mijenjala</option><option value="all">Svi</option>
+      </select></label>
+    </div>
+    <div class="grow-lead" id="growthLead"></div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--promo)"></i>poskupjelo</span><span class="lgd"><i style="background:var(--accent)"></i>pojeftinilo</span><span class="lgd">≈0% = nije bilo trajne promjene</span><span class="lgd">Ukupno = medijan kroz lance koji artikl drže</span></div>
+    <div class="table-wrap" id="growthWrap"></div>
+    <div class="promo-legend" id="growthLegend"></div>
+  </div>
+  </section>
+
+  <section class="group" id="grp-detaljno">
+    <div class="group-head"><h2>Detaljno</h2><p>Za dublje kopanje. Filteri u prvom dijelu (razdoblje, lanci, vrsta, veličina, marke) vrijede za cijelu ovu cjelinu.</p></div>
 
   <div class="panel" id="sec-filteri">
     <div class="panel-head hd" style="margin-bottom:14px;">
-      <div class="panel-heading"><span class="sec-badge">03</span><div>
+      <div class="panel-heading"><span class="sec-badge">8</span><div>
         <span class="panel-title">Filteri i grafovi</span>
-        <span class="panel-purpose">Upravljačka ploča: razdoblje, lanci, tip vode, veličine i marke. Sve ispod ove kućice (graf, tablica marki, popis proizvoda) prati ovaj odabir.</span>
+        <span class="panel-purpose">Upravljačka ploča: razdoblje, lanci, tip vode, veličine i marke. Sve u ovoj cjelini (graf, tablica marki, popis proizvoda) prati ovaj odabir.</span>
       </div></div>
     </div>
     <div class="filters">
@@ -971,11 +1131,19 @@
     </div>
   </div>
 
+  <div class="hero" id="hero"></div>
+
+  <div class="quick-filter">
+    <span class="quick-filter-label">Veličina:</span>
+    <div class="chips" id="volumeChipsTop"></div>
+    <button type="button" class="preset-chip" id="volumeClearTop" hidden>Sve veličine</button>
+  </div>
+
   <div class="panel" id="sec-marke">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">04</span><div>
+      <div class="panel-heading"><span class="sec-badge">9</span><div>
         <span class="panel-title">Marke po dućanima</span>
-        <span class="panel-purpose">Zadnja cijena svake marke u svakom lancu — širi pogled od tablice 01, ovisi o filterima iznad.</span>
+        <span class="panel-purpose">Zadnja cijena svake marke u svakom lancu — širi pogled od tablice 1, prati filtere ove cjeline.</span>
       </div></div>
       <span class="panel-note" id="matrixNote"></span>
     </div>
@@ -984,40 +1152,9 @@
     <div class="table-wrap" id="matrixWrap"></div>
   </div>
 
-  <div class="panel" id="sec-akcije">
-    <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">05</span><div>
-        <span class="panel-title">Akcije po markama i dućanima</span>
-        <span class="panel-purpose">Tko koliko često i koliko duboko snižava — broj akcija i prosječni popust.</span>
-      </div></div>
-      <div class="chart-tabs" id="promoMetricTabs">
-        <button class="tab-btn" data-metric="count" aria-selected="true">Broj akcija</button>
-        <button class="tab-btn" data-metric="depth" aria-selected="false">Prosječni popust</button>
-      </div>
-    </div>
-    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Koliko je puta svaka marka bila na akciji u svakom lancu unutar odabranog razdoblja. Akcije su <strong>službene oznake iz izvornih podataka</strong> (trgovac sam označava akcijsku cijenu i redovnu cijenu s koje je snižena), ne procjena iz kretanja cijene. <strong>Broj akcija</strong> broji zasebne akcije (uzastopni tjedni = jedna akcija), a <strong>Prosječni popust</strong> je medijan sniženja u odnosu na redovnu cijenu. Prikazane su samo marke s barem jednom akcijom u razdoblju.</p></details>
-    <div class="tier-controls">
-      <label class="tier-ctl"><span>Razdoblje od</span><select id="promoDateFromSel" aria-label="Razdoblje od"></select></label>
-      <label class="tier-ctl"><span>do</span><select id="promoDateToSel" aria-label="Razdoblje do"></select></label>
-      <label class="tier-ctl"><span>Marka</span><select id="promoFilterBrandSel" aria-label="Marka za filtar akcija"></select></label>
-      <label class="tier-ctl"><span>Veličina</span><select id="promoFilterVolSel" aria-label="Veličina za filtar akcija"></select></label>
-    </div>
-    <div class="tbl-legend"><span class="lgd">Tamnija ćelija = više akcija / dublji popust</span></div>
-    <div class="table-wrap" id="promoMatrixWrap"></div>
-    <p class="panel-note" id="promoNote" style="margin-top:12px;"></p>
-
-    <div class="promo-section-head">
-      <span class="panel-title">Kalendar akcija</span>
-      <select id="promoBrandSelect" aria-label="Marka za kalendar akcija"></select>
-    </div>
-    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body">Tjedan po tjedan, u kojim je lancima odabrana marka bila na akciji — pokazuje ritam akcija i preklapaju li se akcije istog proizvođača u više lanaca istovremeno. Tamnije polje znači dublji popust.</p>
-    <div class="table-wrap" id="promoCalWrap"></div>
-    <div class="promo-legend" id="promoLegend"></div>
-  </div>
-
   <div class="panel" id="sec-proizvodi">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">06</span><div>
+      <div class="panel-heading"><span class="sec-badge">10</span><div>
         <span class="panel-title">Proizvodi</span>
         <span class="panel-purpose">Puni popis: svaka voda, svaki lanac, sortiranje klikom na naslov stupca.</span>
       </div></div>
@@ -1049,104 +1186,25 @@
     </div>
   </div>
 
-  <div class="panel" id="sec-rast">
+  <div class="panel" id="sec-razine">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">07</span><div>
-        <span class="panel-title">Dugoročni rast cijena</span>
-        <span class="panel-purpose">Je li cijena trajno porasla — akcije se ne broje. Ima svoje razdoblje, desno.</span>
+      <div class="panel-heading"><span class="sec-badge">11</span><div>
+        <span class="panel-title">Razine cijena po lancu</span>
+        <span class="panel-purpose">Koliko različitih cijena isti artikl ima unutar jednog lanca — odaberi marku i veličinu za točne razine.</span>
       </div></div>
-      <div class="grow-period">
-        <span class="grow-period-label">Razdoblje</span>
-        <select id="growthFromSel" aria-label="Od datuma za rast cijena"></select>
-        <span class="date-range-sep">–</span>
-        <select id="growthToSel" aria-label="Do datuma za rast cijena"></select>
-        <button type="button" class="preset-chip" data-growth-preset="13">3 mj</button>
-        <button type="button" class="preset-chip" data-growth-preset="26">6 mj</button>
-        <button type="button" class="preset-chip" data-growth-preset="52">12 mj</button>
-        <button type="button" class="preset-chip" data-growth-preset="all">Sve</button>
-      </div>
+      <span class="panel-note" id="tiersNote"></span>
     </div>
-    <p class="panel-note" style="margin-bottom:10px;">Koliko je artikl stvarno poskupio u razdoblju koje odabereš gore desno — <strong>bez akcija</strong>. Akcijski tjedan ne ulazi u računicu (umjesto akcijske uzima se redovna cijena koju trgovac uz nju prijavljuje), a promjena se broji tek kad nova cijena <em>ostane</em> barem odabrani broj tjedana — jednotjedni skok tako ne može proći kao poskupljenje. Uspoređuje se prva stabilna razina cijene u razdoblju sa zadnjom. Ovaj prikaz ima svoje razdoblje, neovisno o filterima na vrhu stranice i o filteru trgovina.</p></details>
-    <p class="panel-note" id="growthNote" style="margin-bottom:14px;"></p>
+    <details class="howto"><summary>Kako čitati ovu tablicu</summary><p class="howto-body" id="tiersIntro"></p></details>
     <div class="tier-controls">
-      <label class="tier-ctl"><span>Marka</span><select id="growthBrandSel" aria-label="Marka za dugoročni rast"></select></label>
-      <label class="tier-ctl"><span>Veličina</span><select id="growthVolSel" aria-label="Veličina za dugoročni rast"></select></label>
-      <label class="tier-ctl"><span>Nova cijena mora trajati</span><select id="growthHoldSel" aria-label="Minimalno trajanje nove cijene">
-        <option value="2">2 tjedna</option><option value="3" selected>3 tjedna</option><option value="4">4 tjedna</option><option value="6">6 tjedana</option>
-      </select></label>
-      <label class="tier-ctl"><span>Prikaži</span><select id="growthMetricSel" aria-label="Mjera rasta">
-        <option value="pct" selected>Ukupnu promjenu (%)</option><option value="annual">Godišnju stopu (%)</option><option value="abs">Promjenu u eurima</option>
-      </select></label>
-      <label class="tier-ctl"><span>Artikli</span><select id="growthScopeSel" aria-label="Koje artikle prikazati">
-        <option value="changed" selected>Samo oni kojima se cijena mijenjala</option><option value="all">Svi</option>
-      </select></label>
+      <label class="tier-ctl"><span>Marka</span><select id="tierBrandSel" aria-label="Marka za razine cijena"></select></label>
+      <label class="tier-ctl"><span>Veličina</span><select id="tierVolSel" aria-label="Veličina za razine cijena"></select></label>
+      <button type="button" class="preset-chip" id="tierReset" hidden>Natrag na pregled svih lanaca</button>
     </div>
-    <div class="grow-lead" id="growthLead"></div>
-    <div class="tbl-legend"><span class="lgd"><i style="background:var(--promo)"></i>poskupjelo</span><span class="lgd"><i style="background:var(--accent)"></i>pojeftinilo</span><span class="lgd">≈0% = nije bilo trajne promjene</span><span class="lgd">Ukupno = medijan kroz lance koji artikl drže</span></div>
-    <div class="table-wrap" id="growthWrap"></div>
-    <div class="promo-legend" id="growthLegend"></div>
+    <div class="tbl-legend" id="tiersLegendTop"><span class="lgd"><i style="background:var(--accent)"></i>najniža razina u lancu</span><span class="lgd">Razina = jedna cijena koju plaćaš u dijelu poslovnica tog lanca</span></div>
+    <div class="table-wrap" id="tiersWrap"></div>
+    <div class="promo-legend" id="tiersLegend"></div>
   </div>
-
-  <div class="panel" id="sec-pakiranja">
-    <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">08</span><div>
-        <span class="panel-title">Promo pakiranja</span>
-        <span class="panel-purpose">Pakiranja od 4 i 6 boca (1,5 l): koliko zapravo plaćaš jednu bocu i isplati li se uzeti pakiranje.</span>
-      </div></div>
-    </div>
-    <p class="panel-note" style="margin-bottom:12px;">Cijena pakiranja podijeljena je s brojem boca u njemu, pa se vidi cijena jedne boce. Kod akcija „4+2 gratis” ili „5+1” broje se sve boce, i one gratis. Stupac <strong>Ušteda</strong> uspoređuje cijenu boce u pakiranju s cijenom iste marke u pojedinačnoj boci od 1,5 l u istom lancu. Prikaz gleda datum „Do” u filterima na vrhu stranice i ne ovisi o filteru trgovina.</p>
-    <div class="tier-controls">
-      <label class="tier-ctl"><span>Pakiranje</span><select id="packSizeSel" aria-label="Veličina pakiranja">
-        <option value="all" selected>4 i 6 pack</option><option value="pack4">4 pack</option><option value="pack6">6 pack</option>
-      </select></label>
-      <label class="tier-ctl"><span>Vrsta vode</span><select id="packTypeSel" aria-label="Vrsta vode u pakiranju">
-        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
-      </select></label>
-      <label class="tier-ctl"><span>Poredaj po</span><select id="packSortSel" aria-label="Redoslijed pakiranja">
-        <option value="bottle" selected>Cijeni boce (najjeftinije prvo)</option><option value="pack">Cijeni pakiranja</option><option value="saving">Najvećoj uštedi</option>
-      </select></label>
-    </div>
-    <div class="pack-chains">
-      <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
-      <div class="pack-chips" id="packChainChips" role="group" aria-label="Lanci za pakiranja"></div>
-    </div>
-    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija boca u popisu</span><span class="lgd"><i style="background:#eda100"></i>akcijsko pakiranje (4+2, 5+1) ili akcija</span></div>
-    <div class="table-wrap" id="packWrap"></div>
-    <p class="panel-note" id="packNote" style="margin-top:10px;"></p>
-  </div>
-
-  <div class="panel" id="sec-velika">
-    <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">09</span><div>
-        <span class="panel-title">Velika pakiranja</span>
-        <span class="panel-purpose">Boce od 5, 6 i 7 litara (i galoni): koliko košta litra vode u kojem dućanu.</span>
-      </div></div>
-    </div>
-    <p class="panel-note" style="margin-bottom:12px;">Cijena boce podijeljena je s brojem litara, pa se velika pakiranja različitih veličina mogu izravno usporediti. Prikaz gleda datum „Do” u filterima na vrhu stranice i ne ovisi o filteru trgovina.</p>
-    <div class="tier-controls">
-      <label class="tier-ctl"><span>Veličina</span><select id="bigSizeSel" aria-label="Veličina velikog pakiranja">
-        <option value="balon" selected>5–7 l</option><option value="5">5 l</option><option value="6">6 l</option><option value="7">7 l</option><option value="galon">Galon (15–19 l)</option>
-      </select></label>
-      <label class="tier-ctl"><span>Vrsta vode</span><select id="bigTypeSel" aria-label="Vrsta vode u velikom pakiranju">
-        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
-      </select></label>
-      <label class="tier-ctl"><span>Poredaj po</span><select id="bigSortSel" aria-label="Redoslijed velikih pakiranja">
-        <option value="liter" selected>Cijeni litre (najjeftinije prvo)</option><option value="price">Cijeni boce</option>
-      </select></label>
-    </div>
-    <div class="pack-chains">
-      <span class="pack-chains-label">Marke</span>
-      <div class="pack-chips" id="bigBrandChips" role="group" aria-label="Marke za velika pakiranja"></div>
-    </div>
-    <div class="pack-chains">
-      <span class="pack-chains-label">Lanci <small>(klikni za odabir, više ih može odjednom)</small></span>
-      <div class="pack-chips" id="bigChainChips" role="group" aria-label="Lanci za velika pakiranja"></div>
-    </div>
-    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija litra u popisu</span><span class="lgd"><i style="background:#eda100"></i>na akciji</span></div>
-    <div class="table-wrap" id="bigWrap"></div>
-    <p class="panel-note" id="bigNote" style="margin-top:10px;"></p>
-  </div>
-
+  </section>
   <footer>
     <div class="foot-grid">
       <div>
