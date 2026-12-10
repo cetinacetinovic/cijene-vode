@@ -2833,7 +2833,6 @@
 
   function renderPackPanel(){
     const wrap = document.getElementById('packWrap');
-    const lead = document.getElementById('packLead');
     const note = document.getElementById('packNote');
     const size = packSizeSel.value, type = packTypeSel.value, sortBy = packSortSel.value;
 
@@ -2881,36 +2880,16 @@
     rows.sort(sorters[sortBy]);
 
     if(rows.length===0){
-      lead.innerHTML = '';
       wrap.innerHTML = '<div class="empty">Nema pakiranja za odabrani filtar i datum.</div>';
       note.textContent = '';
       return;
     }
 
-    // headline cards: cheapest bottle in a 4 pack and in a 6 pack, and the typical saving
-    const card = (label, value, unit, sub)=> `<div class="pack-card"><div class="pack-card-label">${label}</div><div class="pack-card-value">${value}${unit?`<small>${unit}</small>`:''}</div><div class="pack-card-sub">${sub}</div></div>`;
-    let cards = '';
-    ['pack6','pack4'].forEach(k=>{
-      const list = rows.filter(r=>r.volKey===k);
-      if(!list.length) return;
-      const best = list.reduce((m,r)=> r.perBottle<m.perBottle ? r : m, list[0]);
-      const brand = brandLabel(PRODUCT_BRAND[best.pi]);
-      cards += card(`Najjeftinija boca · ${k==='pack6'?'6':'4'} pack`, fmtEUR(best.perBottle), '/ boca',
-        `${escapeHtml(brand!==UNKNOWN_BRAND?brand:best.name)}, ${escapeHtml(chainLabel(best.chain))} · pakiranje ${fmtEUR(best.price)}`);
-    });
-    const savings = rows.map(r=>r.saving).filter(v=>v!==null);
-    if(savings.length){
-      const med = medianOf(savings);
-      const better = savings.filter(v=>v>0.5).length;
-      cards += card('Ušteda pakiranja', (Math.round(med)>0?'−':Math.round(med)<0?'+':'') + Math.abs(Math.round(med)) + ' %', 'medijan',
-        `pakiranje je jeftinije od pojedinačne boce u ${better} od ${savings.length} ${pluralHr(savings.length,'slučaja','slučaja','slučajeva')}`);
-    }
-    lead.innerHTML = cards;
 
     const minBottle = Math.min(...rows.map(r=>r.perBottle));
     let html = '<table class="matrix pack-table"><thead><tr class="colrow">'
       + '<th class="brand-head">Pakiranje</th><th class="pp-hide-m">Lanac</th><th class="num"><span class="pp-long">Cijena pakiranja</span><span class="pp-short">Paket</span></th>'
-      + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th><th class="num pp-hide-m">Cijena litre</th>'
+      + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th>'
       + '<th class="num pp-hide-m">Pojedinačna boca</th><th class="num">Ušteda</th></tr></thead><tbody>';
     rows.forEach(r=>{
       const brand = brandLabel(PRODUCT_BRAND[r.pi]);
@@ -2930,7 +2909,6 @@
         + `<td class="pp-hide-m">${escapeHtml(chainLabel(r.chain))}</td>`
         + `<td class="num">${fmtEUR(r.price)}</td>`
         + `<td class="num pp-bottle${cheap?' pp-cheap':''}">${fmtEUR(r.perBottle)}</td>`
-        + `<td class="num pp-hide-m">${fmtEUR(r.perLiter)}</td>`
         + `<td class="num pp-hide-m">${r.single!=null?fmtEUR(r.single):'<span class="pp-muted">–</span>'}</td>`
         + `<td class="num" title="${escapeHtml(saveTitle)}">${saveCell}</td></tr>`;
     });
