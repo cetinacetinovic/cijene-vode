@@ -2804,19 +2804,38 @@
   }
   const packSizeSel = document.getElementById('packSizeSel');
   const packTypeSel = document.getElementById('packTypeSel');
-  const packChainSel = document.getElementById('packChainSel');
   const packSortSel = document.getElementById('packSortSel');
-  (function initPackChains(){
-    const chains = Array.from(new Set(PACK_IDXS.map(i=>PRODUCTS[i][0]))).sort((a,b)=> chainLabel(a).localeCompare(chainLabel(b),'hr'));
-    packChainSel.innerHTML = '<option value="all">Svi lanci</option>' + chains.map(c=>`<option value="${c}">${escapeHtml(chainLabel(c))}</option>`).join('');
-  })();
-  [packSizeSel, packTypeSel, packChainSel, packSortSel].forEach(el=> el.addEventListener('change', ()=> renderPackPanel()));
+  const packChainChips = document.getElementById('packChainChips');
+  const packChains = new Set();   // empty = all chains
+  [packSizeSel, packTypeSel, packSortSel].forEach(el=> el.addEventListener('change', ()=> renderPackPanel()));
+  packChainChips.addEventListener('click', e=>{
+    const btn = e.target.closest('.pack-chip'); if(!btn) return;
+    const c = btn.dataset.chain;
+    if(c==='*') packChains.clear();
+    else if(packChains.has(c)) packChains.delete(c);
+    else packChains.add(c);
+    renderPackPanel();
+  });
+  // one button per chain that has at least one pack under the current size/type
+  // filter and date, with how many packs it has; a chain that drops out keeps no
+  // hidden selection behind
+  function renderPackChips(availRows){
+    const count = new Map();
+    availRows.forEach(r=> count.set(r.chain, (count.get(r.chain)||0)+1));
+    Array.from(packChains).forEach(c=>{ if(!count.has(c)) packChains.delete(c); });
+    const chains = Array.from(count.keys()).sort((a,b)=> (count.get(b)-count.get(a)) || chainLabel(a).localeCompare(chainLabel(b),'hr'));
+    let html = `<button type="button" class="pack-chip pc-all" data-chain="*" aria-pressed="${packChains.size===0}">Svi lanci <span class="pc-n">${availRows.length}</span></button>`;
+    chains.forEach(c=>{
+      html += `<button type="button" class="pack-chip" data-chain="${escapeHtml(c)}" aria-pressed="${packChains.has(c)}">${escapeHtml(chainLabel(c))} <span class="pc-n">${count.get(c)}</span></button>`;
+    });
+    packChainChips.innerHTML = html;
+  }
 
   function renderPackPanel(){
     const wrap = document.getElementById('packWrap');
     const lead = document.getElementById('packLead');
     const note = document.getElementById('packNote');
-    const size = packSizeSel.value, type = packTypeSel.value, chainF = packChainSel.value, sortBy = packSortSel.value;
+    const size = packSizeSel.value, type = packTypeSel.value, sortBy = packSortSel.value;
 
     // single 1,5 l bottle shelf price per chain + brand + water type, for the saving column
     const singles = new Map();
@@ -2835,7 +2854,7 @@
     singlesAnyType.forEach((rows,key)=> singlePrice.set(key, chainShelfPrice(rows)));
 
     let rows = buildRows(PACK_IDXS).filter(r=>
-      (size==='all' || r.volKey===size) && (type==='all' || r.wtype===type) && (chainF==='all' || r.chain===chainF));
+      (size==='all' || r.volKey===size) && (type==='all' || r.wtype===type));
     rows = rows.map(r=>{
       const mult = PRODUCT_PACK_MULT[r.pi];
       const liters = (r.volLiters || 1.5) * mult;
@@ -2852,6 +2871,8 @@
     // the same article listed twice under one name and price is one row
     const seenPack = new Set();
     rows = rows.filter(r=>{ const k = r.chain+'|'+stripDia(r.name).replace(/\s+/g,' ').trim()+'|'+r.price; if(seenPack.has(k)) return false; seenPack.add(k); return true; });
+    renderPackChips(rows);
+    if(packChains.size) rows = rows.filter(r=> packChains.has(r.chain));
     const sorters = {
       bottle: (a,b)=> a.perBottle-b.perBottle || a.price-b.price,
       pack:   (a,b)=> a.price-b.price || a.perBottle-b.perBottle,
