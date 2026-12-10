@@ -883,6 +883,10 @@
     .fr-card{ padding:10px 12px; }
     .fr-price{ font-size:17px; }
   }
+  /* the top keeps only the date picker */
+  .summary{ margin:6px 0 2px; }
+  .summary-date{ flex-direction:row; align-items:center; gap:12px; padding:10px 14px; }
+  .summary-date select{ min-width:190px; }
 </style>
 
 <div class="wrap">
@@ -919,7 +923,6 @@
 
   <div class="summary" id="summary">
     <label class="summary-date"><span>Cijene na dan</span><select id="topDateSel" aria-label="Datum cijena"></select></label>
-    <div class="summary-cards" id="summaryCards"></div>
   </div>
 
   <div class="finder" id="finder">

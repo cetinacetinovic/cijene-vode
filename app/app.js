@@ -39,10 +39,24 @@
   // cosmetics, mouthwash, cologne, whipped cream, drain cleaner, pet supplies
   const NON_WATER_NOISE = /\b(povodac|ambal|odcep|odvod|pistolj|casa|case|micel|micer|termaln|uriage|garnier|violeta|tesori|duopack|slag|toaletn|kolonjsk|zubn|dolcela|oral b|gillette|balea|byphasse|eveline|nivea|ziaja|avene|simple|mixa|ulje|iliada|parf)/;
   const NON_WATER_PHRASES = /(voda za usta|voda\/usta|voda za ispiranje|vodaza|mic\.voda|micel\.voda)/;
+  // The page is about plain still and sparkling water. The source files many
+  // flavoured and functional drinks as plain gazirana / negazirana because their
+  // name also says "gaz." or "negaz." (Radenska Antistress / Immunity / Focus,
+  // Cedevita vitaminska voda, Römerquelle Emotion and lemongrass, Jana kokos,
+  // San Pellegrino Aranciata, HiPP napitak, protein water), so flavour wording
+  // wins over the type column whatever the source said.
+  const FLAVORED_ANY = /\b(funkc|func|immun|antis|focus|vitamin|v\.voda|vit\.voda|cedevita|emotion|sensation|sens\.|tonic|lemon|limun|limet|limonad|limonat|aranciat|lim\.?\s*trav|lim\.\s*tr\b|lim\.t\b|lim\.?-|b\.lim|kokos|guav|jag\.|jagod|malin|borovn|bor\/|kupin|ribiz|ment[ae]\b|mint\b|aloe|nar\b|nar\.|naran|papaj|anan|dinja|lychee|breskv|mango|marakuj|grejp|grej\.|orange|multifr|fruit|bazg|marel|dunj|krus|jabuk|isoton|izoton|protein|hangover|bilj|okus|aroma|sok\b|sokom|napitak|alkohol|charlie|aquarius|oshee|soofty|juicy|dtx)/;
+  // ...and things that are not drinking water at all, whatever type the source
+  // gave them: gift sets with eau de toilette, wet wipes "99% voda", sprays,
+  // mouthwash, ironing water, crates, empty carriers ("NOSILJKA ..." on its own,
+  // not Jadranka's bottles sold "/NOSILJKA/"), empty and deposit bottles
+  const NOT_WATER_ANY = /(\bdeo\+|\btoal\b|\btoal\.|\bpok\. ?set|\bpoklon set|tus gel|maram|\bvlaz|sprej|spray|isp\.? ?usta|za ispiranje|\bgajba|^nosiljk|prazna boca|^boca |\bamb\.(boca|gajba|dep)|\bpapir|glacanj|glacal)/;
   function inferWtype(pIdx){
     const wt = PRODUCTS[pIdx][5];
     if(wt === 'aromatizirana') return wt;
     const name = stripDia(PRODUCTS[pIdx][1] || '');
+    if(NOT_WATER_ANY.test(name)) return 'nepoznato';
+    if(FLAVORED_ANY.test(name) || (/\bpice\b/.test(name) && !/za pice/.test(name))) return 'aromatizirana';
     if(wt === 'nepoznato'){
       if(!/\bvoda\b/.test(name)) return wt;
       if(NON_WATER_NOISE.test(name) || NON_WATER_PHRASES.test(name)) return wt;
@@ -52,7 +66,7 @@
     // which files e.g. Lidl "Mineralna voda negazirana", Kaufland "KLC Stolna voda
     // negazirana 2 l" and Despar "VODA NEGAZIRANA" as gazirana.
     if(/negaz|\bneg\b/.test(name)) return 'negazirana';
-    if(/\bgaz/.test(name)) return 'gazirana';
+    if(/\bgaz/.test(name) || /\bsoda\b/.test(name)) return 'gazirana';
     if(wt !== 'nepoznato') return wt;
     // No cue either way. A small bottle sold as "mineralna" is the sparkling one in
     // Croatian shops (Despar "VODA MINERALNA 0,5 L" sits next to its "VODA
@@ -3247,34 +3261,7 @@
   topDateSel.innerHTML = DATES.slice().reverse().map(d=>`<option value="${d}">${fmtDate(d)}</option>`).join('');
   topDateSel.addEventListener('change', ()=> setDateTo(topDateSel.value));
   document.getElementById('mastUpdated').textContent = 'ažurirano ' + fmtDate(DATES[DATES.length-1]);
-  function renderSummary(){
-    topDateSel.value = state.dateTo;
-    const el = document.getElementById('summaryCards');
-    const card = (href, label, value, unit, sub)=> `<a href="${href}"><div class="pack-card"><div class="pack-card-label">${label}</div><div class="pack-card-value">${value}${unit?`<small>${unit}</small>`:''}</div><div class="pack-card-sub">${sub}</div></div></a>`;
-    // cheapest 1,5 l still water of a real brand in the big chains, on the chosen day
-    const bottleIdxs = []; for(let i=0;i<PRODUCTS.length;i++){ if(isPopularProduct(i) && PRODUCT_VOLUME_KEY[i]==='s15' && PRODUCT_WTYPE[i]==='negazirana') bottleIdxs.push(i); }
-    const bottles = buildRows(bottleIdxs);
-    let html = '';
-    if(bottles.length){
-      const b = bottles.reduce((m,r)=> r.price<m.price ? r : m, bottles[0]);
-      html += card('#sec-fokus','Najjeftinija boca 1,5 l', fmtEUR(b.price), '', `${escapeHtml(brandLabel(PRODUCT_BRAND[b.pi]))}, ${escapeHtml(chainLabel(b.chain))}${b.onPromo?' · na akciji':''}`);
-    }
-    const packIdxs = PACK_IDXS.filter(i=> PRODUCT_VOLUME_KEY[i]==='pack6' && !CARTON_NOTE_RE.test(PRODUCTS[i][1]));
-    const packs = buildRows(packIdxs).map(r=> Object.assign(r,{per:r.price/PRODUCT_PACK_MULT[r.pi]})).filter(r=> r.per>=PACK_MIN_BOTTLE && PRODUCT_BRAND[r.pi]!==UNKNOWN_BRAND);
-    if(packs.length){
-      const p = packs.reduce((m,r)=> r.per<m.per ? r : m, packs[0]);
-      html += card('#sec-pakiranja','Najjeftinija boca u 6 packu', fmtEUR(p.per), '/ boca', `${escapeHtml(brandLabel(PRODUCT_BRAND[p.pi]))}, ${escapeHtml(chainLabel(p.chain))} · ${fmtEUR(p.price)} za 6`);
-    }
-    const big = buildRows(BIG_IDXS.filter(i=> PRODUCT_VOLUME_KEY[i]==='balon')).filter(r=> r.volLiters>0).map(r=> Object.assign(r,{pl:r.price/r.volLiters})).filter(r=> r.pl>=BIG_MIN_LITER);
-    if(big.length){
-      const g = big.reduce((m,r)=> r.pl<m.pl ? r : m, big[0]);
-      const gb = brandLabel(PRODUCT_BRAND[g.pi]);
-      html += card('#sec-velika','Najjeftinija litra (5–7 l)', fmtEUR(g.pl), '/ l', `${escapeHtml(gb!==UNKNOWN_BRAND?gb:g.name)} ${String(Math.round(g.volLiters*10)/10).replace('.',',')} l, ${escapeHtml(chainLabel(g.chain))}`);
-    }
-    const promoRows = buildRows(bottleIdxs.length ? (function(){ const o=[]; for(let i=0;i<PRODUCTS.length;i++){ if(isPopularProduct(i)) o.push(i); } return o; })() : []).filter(r=> r.onPromo);
-    html += card('#sec-akcije','Na akciji', String(promoRows.length), pluralHr(promoRows.length,'artikl','artikla','artikala'), 'poznatih marki u velikim lancima');
-    el.innerHTML = html;
-  }
+  function renderSummary(){ topDateSel.value = state.dateTo; }
 
   function render(){
     const fromIdx = DATES.indexOf(state.dateFrom);
