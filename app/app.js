@@ -2780,6 +2780,144 @@
 
   // ================= QUICK LOOKUP (brand + chain) =================
   // ================= MAIN RENDER =================
+
+  // ================= PROMO PAKIRANJA (4 i 6 pack) =================
+  // A 4- or 6-pack of 1,5 l bottles is priced as a whole; what a shopper wants to
+  // know is what ONE bottle costs that way, and whether the pack beats buying the
+  // same brand's single 1,5 l bottle in the same chain. "4+2 gratis" packs hold six
+  // bottles, so the gratis ones count too (PRODUCT_PACK_MULT already adds them up).
+  function packEligible(i){
+    const chain = PRODUCTS[i][0];
+    if(EXCLUDED_CHAINS.has(chain) || SHADOW_LISTINGS.has(i)) return false;
+    if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[i]) || DELISTED.has(PRODUCT_BRAND[i] + '|' + chain)) return false;
+    const wt = PRODUCT_WTYPE[i];
+    return wt==='negazirana' || wt==='gazirana';
+  }
+  const PACK_MIN_BOTTLE = 0.28; // EUR per 1,5 l bottle; below this the 'pack' price is really a single bottle's
+  const CARTON_NOTE_RE = /-\s*\d+\s*\/\s*1\s*-/;   // Vrutak's "-6/1-" = carton size note, price is per bottle
+  const PACK_IDXS = [], SINGLE15_IDXS = [];
+  for(let i=0;i<PRODUCTS.length;i++){
+    if(!packEligible(i)) continue;
+    const k = PRODUCT_VOLUME_KEY[i];
+    if(k==='pack4' || k==='pack6') PACK_IDXS.push(i);
+    else if(k==='s15') SINGLE15_IDXS.push(i);
+  }
+  const packSizeSel = document.getElementById('packSizeSel');
+  const packTypeSel = document.getElementById('packTypeSel');
+  const packChainSel = document.getElementById('packChainSel');
+  const packSortSel = document.getElementById('packSortSel');
+  (function initPackChains(){
+    const chains = Array.from(new Set(PACK_IDXS.map(i=>PRODUCTS[i][0]))).sort((a,b)=> chainLabel(a).localeCompare(chainLabel(b),'hr'));
+    packChainSel.innerHTML = '<option value="all">Svi lanci</option>' + chains.map(c=>`<option value="${c}">${escapeHtml(chainLabel(c))}</option>`).join('');
+  })();
+  [packSizeSel, packTypeSel, packChainSel, packSortSel].forEach(el=> el.addEventListener('change', ()=> renderPackPanel()));
+
+  function renderPackPanel(){
+    const wrap = document.getElementById('packWrap');
+    const lead = document.getElementById('packLead');
+    const note = document.getElementById('packNote');
+    const size = packSizeSel.value, type = packTypeSel.value, chainF = packChainSel.value, sortBy = packSortSel.value;
+
+    // single 1,5 l bottle shelf price per chain + brand + water type, for the saving column
+    const singles = new Map();
+    buildRows(SINGLE15_IDXS).forEach(r=>{
+      const b = PRODUCT_BRAND[r.pi]; if(b===UNKNOWN_BRAND) return;
+      const key = r.chain+'|'+b+'|'+r.wtype;
+      if(!singles.has(key)) singles.set(key, []);
+      singles.get(key).push(r);
+    });
+    // ...and per chain + brand regardless of type: the source sometimes tags a pack
+    // and its single bottle differently (Dinara 6x1,5 l "negazirana", the bottle "gazirana")
+    const singlesAnyType = new Map();
+    singles.forEach((rows,key)=>{ const k2 = key.slice(0, key.lastIndexOf('|')); if(!singlesAnyType.has(k2)) singlesAnyType.set(k2, []); singlesAnyType.get(k2).push(...rows); });
+    const singlePrice = new Map();
+    singles.forEach((rows,key)=> singlePrice.set(key, chainShelfPrice(rows)));
+    singlesAnyType.forEach((rows,key)=> singlePrice.set(key, chainShelfPrice(rows)));
+
+    let rows = buildRows(PACK_IDXS).filter(r=>
+      (size==='all' || r.volKey===size) && (type==='all' || r.wtype===type) && (chainF==='all' || r.chain===chainF));
+    rows = rows.map(r=>{
+      const mult = PRODUCT_PACK_MULT[r.pi];
+      const liters = (r.volLiters || 1.5) * mult;
+      const perBottle = r.price / mult;
+      const b = PRODUCT_BRAND[r.pi];
+      const single = b!==UNKNOWN_BRAND ? (singlePrice.get(r.chain+'|'+b+'|'+r.wtype) ?? singlePrice.get(r.chain+'|'+b) ?? null) : null;
+      const saving = single ? (single - perBottle)/single*100 : null;
+      return Object.assign(r, { mult, perBottle, perLiter: r.price/liters, single, saving, promoPack: isPromoPack(r.name) });
+    // Some listings only look like packs: Vrutak writes the carton size into the
+    // name ("VODA CETINA 1.50L -6/1-") but the price is for ONE bottle (€0,71),
+    // which would make a bottle €0,12. Nothing real is that cheap, so such rows
+    // are dropped rather than shown as a bargain.
+    }).filter(r=> r.perBottle >= PACK_MIN_BOTTLE && (r.single==null || r.price > r.single*1.5) && !CARTON_NOTE_RE.test(r.name));
+    // the same article listed twice under one name and price is one row
+    const seenPack = new Set();
+    rows = rows.filter(r=>{ const k = r.chain+'|'+stripDia(r.name).replace(/\s+/g,' ').trim()+'|'+r.price; if(seenPack.has(k)) return false; seenPack.add(k); return true; });
+    const sorters = {
+      bottle: (a,b)=> a.perBottle-b.perBottle || a.price-b.price,
+      pack:   (a,b)=> a.price-b.price || a.perBottle-b.perBottle,
+      saving: (a,b)=> (b.saving ?? -Infinity)-(a.saving ?? -Infinity) || a.perBottle-b.perBottle,
+    };
+    rows.sort(sorters[sortBy]);
+
+    if(rows.length===0){
+      lead.innerHTML = '';
+      wrap.innerHTML = '<div class="empty">Nema pakiranja za odabrani filtar i datum.</div>';
+      note.textContent = '';
+      return;
+    }
+
+    // headline cards: cheapest bottle in a 4 pack and in a 6 pack, and the typical saving
+    const card = (label, value, unit, sub)=> `<div class="pack-card"><div class="pack-card-label">${label}</div><div class="pack-card-value">${value}${unit?`<small>${unit}</small>`:''}</div><div class="pack-card-sub">${sub}</div></div>`;
+    let cards = '';
+    ['pack6','pack4'].forEach(k=>{
+      const list = rows.filter(r=>r.volKey===k);
+      if(!list.length) return;
+      const best = list.reduce((m,r)=> r.perBottle<m.perBottle ? r : m, list[0]);
+      const brand = brandLabel(PRODUCT_BRAND[best.pi]);
+      cards += card(`Najjeftinija boca · ${k==='pack6'?'6':'4'} pack`, fmtEUR(best.perBottle), '/ boca',
+        `${escapeHtml(brand!==UNKNOWN_BRAND?brand:best.name)}, ${escapeHtml(chainLabel(best.chain))} · pakiranje ${fmtEUR(best.price)}`);
+    });
+    const savings = rows.map(r=>r.saving).filter(v=>v!==null);
+    if(savings.length){
+      const med = medianOf(savings);
+      const better = savings.filter(v=>v>0.5).length;
+      cards += card('Ušteda pakiranja', (Math.round(med)>0?'−':Math.round(med)<0?'+':'') + Math.abs(Math.round(med)) + ' %', 'medijan',
+        `pakiranje je jeftinije od pojedinačne boce u ${better} od ${savings.length} ${pluralHr(savings.length,'slučaja','slučaja','slučajeva')}`);
+    }
+    lead.innerHTML = cards;
+
+    const minBottle = Math.min(...rows.map(r=>r.perBottle));
+    let html = '<table class="matrix pack-table"><thead><tr class="colrow">'
+      + '<th class="brand-head">Pakiranje</th><th class="pp-hide-m">Lanac</th><th class="num"><span class="pp-long">Cijena pakiranja</span><span class="pp-short">Paket</span></th>'
+      + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th><th class="num pp-hide-m">Cijena litre</th>'
+      + '<th class="num pp-hide-m">Pojedinačna boca</th><th class="num">Ušteda</th></tr></thead><tbody>';
+    rows.forEach(r=>{
+      const brand = brandLabel(PRODUCT_BRAND[r.pi]);
+      const title = brand!==UNKNOWN_BRAND ? brand : r.name;
+      const sizeLbl = volumeCellLabel(r.pi, r.volKey, r.volLiters);
+      let tags = '';
+      if(r.promoPack) tags += '<span class="pp-tag">akcijsko pakiranje</span>';
+      else if(r.onPromo) tags += `<span class="pp-tag">akcija${r.promoDepth!==null?' −'+Math.round(r.promoDepth*100)+'%':''}</span>`;
+      const cheap = Math.abs(r.perBottle-minBottle)<1e-9;
+      let saveCell = '<span class="pp-muted">–</span>', saveTitle = 'Lanac nema pojedinačnu bocu iste marke od 1,5 l';
+      if(r.saving!==null){
+        const v = Math.round(r.saving);
+        saveCell = v===0 ? '<span class="pp-muted">≈ 0 %</span>' : `<span class="pp-save${v<0?' neg':''}">${v>0?'−':'+'}${Math.abs(v)} %</span>`;
+        saveTitle = v>0 ? `Boca u pakiranju je ${v} % jeftinija nego pojedinačno` : (v<0 ? `Boca u pakiranju je ${-v} % skuplja nego pojedinačno` : 'Ista cijena kao pojedinačno');
+      }
+      html += `<tr><td class="brand-cell" title="${escapeHtml(r.name)}"><span class="pp-name">${escapeHtml(title)}</span> <span class="focus-vol">· ${escapeHtml(sizeLbl)} · ${TYPE_LABELS[r.wtype].toLowerCase()}</span>${tags}<span class="pp-chain-m">${escapeHtml(chainLabel(r.chain))}</span><span class="pp-sub">${escapeHtml(r.name)}</span></td>`
+        + `<td class="pp-hide-m">${escapeHtml(chainLabel(r.chain))}</td>`
+        + `<td class="num">${fmtEUR(r.price)}</td>`
+        + `<td class="num pp-bottle${cheap?' pp-cheap':''}">${fmtEUR(r.perBottle)}</td>`
+        + `<td class="num pp-hide-m">${fmtEUR(r.perLiter)}</td>`
+        + `<td class="num pp-hide-m">${r.single!=null?fmtEUR(r.single):'<span class="pp-muted">–</span>'}</td>`
+        + `<td class="num" title="${escapeHtml(saveTitle)}">${saveCell}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+    note.textContent = `${rows.length} ${pluralHr(rows.length,'pakiranje','pakiranja','pakiranja')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}. Ušteda „−20 %” znači da je boca u pakiranju 20 % jeftinija nego kad je kupiš pojedinačno.`;
+  }
+
   function render(){
     const fromIdx = DATES.indexOf(state.dateFrom);
     const toIdx = DATES.indexOf(state.dateTo);
@@ -2797,6 +2935,7 @@
     renderPopularTable();
     renderTable(matchIdxs);
     renderGrowthPanel();
+    renderPackPanel();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';

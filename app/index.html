@@ -725,6 +725,40 @@
     thead th, table.matrix thead th{ font-size:12px; }
     table.matrix thead tr.grouprow th{ font-size:9.5px; }
   }
+  /* ===== promo pakiranja ===== */
+  .pack-lead{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:12px; margin-bottom:16px; }
+  .pack-card{ position:relative; overflow:hidden; background:var(--surface-raised); border:1px solid var(--border); border-radius:14px; padding:14px 16px 13px; }
+  .pack-card::before{ content:""; position:absolute; left:0; top:0; right:0; height:3px; background:linear-gradient(90deg, var(--brand), var(--brand-2)); }
+  .pack-card-label{ font-size:11.5px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--brand-ink); }
+  .pack-card-value{ font-family:"IBM Plex Sans", system-ui, sans-serif; font-variant-numeric:tabular-nums; font-size:28px; font-weight:600; color:var(--ink); margin:6px 0 2px; line-height:1.1; }
+  .pack-card-value small{ font-size:13px; font-weight:500; color:var(--ink-muted); margin-left:4px; }
+  .pack-card-sub{ font-size:13px; color:var(--ink-2); line-height:1.35; }
+  table.pack-table td.pp-bottle{ font-weight:700; font-size:1.06em; }
+  table.pack-table td.pp-cheap{ background:color-mix(in srgb, var(--accent) 20%, var(--surface-raised)); color:var(--accent-ink); }
+  table.pack-table .pp-name{ font-weight:600; color:var(--ink); }
+  table.pack-table .pp-sub{ display:block; font-size:12px; color:var(--ink-muted); margin-top:2px; }
+  .pp-tag{ display:inline-block; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; margin-left:6px; vertical-align:1px; white-space:nowrap;
+    background:color-mix(in srgb, #eda100 22%, var(--surface-raised)); color:var(--yellow-ink); }
+  .pp-save{ font-weight:700; color:var(--accent-ink); }
+  .pp-save.neg{ color:var(--promo-ink, #b4232c); }
+  .pp-muted{ color:var(--ink-muted); }
+  .pp-chain-m, .pp-short{ display:none; }
+  @media (max-width:640px){
+    .pack-lead{ grid-template-columns:1fr 1fr; gap:8px; }
+    .pack-card{ padding:11px 12px 10px; }
+    .pack-card-label{ font-size:10px; }
+    .pack-card-value{ font-size:21px; }
+    .pack-card-sub{ font-size:12px; }
+    table.pack-table .pp-hide-m, table.pack-table .pp-sub{ display:none; }
+    table.pack-table .pp-chain-m{ display:block; font-size:12.5px; color:var(--ink-2); font-weight:500; margin-top:3px; }
+    table.pack-table td.brand-cell{ white-space:normal; min-width:150px; max-width:170px; }
+    table.pack-table .pp-tag{ margin:4px 0 0; display:inline-block; }
+    table.pack-table td.num{ white-space:nowrap; }
+    table.pack-table .pp-long{ display:none; }
+    table.pack-table .pp-short{ display:inline; }
+    table.pack-table td.brand-cell{ min-width:0; max-width:150px; }
+    table.pack-table th, table.pack-table td{ padding-left:8px; padding-right:8px; }
+  }
 </style>
 
 <div class="wrap">
@@ -751,6 +785,7 @@
     <a href="#sec-akcije">05 · Akcije</a>
     <a href="#sec-proizvodi">06 · Svi proizvodi</a>
     <a href="#sec-rast">07 · Rast cijena</a>
+    <a href="#sec-pakiranja">08 · Promo pakiranja</a>
   </nav>
 
   <div class="hero" id="hero"></div>
@@ -1030,6 +1065,32 @@
     <div class="tbl-legend"><span class="lgd"><i style="background:var(--promo)"></i>poskupjelo</span><span class="lgd"><i style="background:var(--accent)"></i>pojeftinilo</span><span class="lgd">≈0% = nije bilo trajne promjene</span><span class="lgd">Ukupno = medijan kroz lance koji artikl drže</span></div>
     <div class="table-wrap" id="growthWrap"></div>
     <div class="promo-legend" id="growthLegend"></div>
+  </div>
+
+  <div class="panel" id="sec-pakiranja">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">08</span><div>
+        <span class="panel-title">Promo pakiranja</span>
+        <span class="panel-purpose">Pakiranja od 4 i 6 boca (1,5 l): koliko zapravo plaćaš jednu bocu i isplati li se uzeti pakiranje.</span>
+      </div></div>
+    </div>
+    <p class="panel-note" style="margin-bottom:12px;">Cijena pakiranja podijeljena je s brojem boca u njemu, pa se vidi cijena jedne boce i cijena litre. Kod akcija „4+2 gratis” ili „5+1” broje se sve boce, i one gratis. Stupac <strong>Ušteda</strong> uspoređuje cijenu boce u pakiranju s cijenom iste marke u pojedinačnoj boci od 1,5 l u istom lancu. Prikaz gleda datum „Do” u filterima na vrhu stranice i ne ovisi o filteru trgovina.</p>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Pakiranje</span><select id="packSizeSel" aria-label="Veličina pakiranja">
+        <option value="all" selected>4 i 6 pack</option><option value="pack4">4 pack</option><option value="pack6">6 pack</option>
+      </select></label>
+      <label class="tier-ctl"><span>Vrsta vode</span><select id="packTypeSel" aria-label="Vrsta vode u pakiranju">
+        <option value="all" selected>Sve</option><option value="negazirana">Negazirana</option><option value="gazirana">Gazirana</option>
+      </select></label>
+      <label class="tier-ctl"><span>Lanac</span><select id="packChainSel" aria-label="Lanac za pakiranja"></select></label>
+      <label class="tier-ctl"><span>Poredaj po</span><select id="packSortSel" aria-label="Redoslijed pakiranja">
+        <option value="bottle" selected>Cijeni boce (najjeftinije prvo)</option><option value="pack">Cijeni pakiranja</option><option value="saving">Najvećoj uštedi</option>
+      </select></label>
+    </div>
+    <div class="pack-lead" id="packLead"></div>
+    <div class="tbl-legend"><span class="lgd"><i style="background:var(--accent)"></i>najjeftinija boca u popisu</span><span class="lgd"><i style="background:var(--promo)"></i>akcijsko pakiranje (4+2, 5+1) ili akcija</span></div>
+    <div class="table-wrap" id="packWrap"></div>
+    <p class="panel-note" id="packNote" style="margin-top:10px;"></p>
   </div>
 
   <footer>
