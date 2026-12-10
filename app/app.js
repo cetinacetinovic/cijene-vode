@@ -2935,6 +2935,43 @@
   const bigSortSel = document.getElementById('bigSortSel');
   const bigChainChips = document.getElementById('bigChainChips');
   const bigChains = new Set();
+  // the four brands people actually buy in 5-7 l; 'CETI' is Cetina with a clipped supplier name
+  const BIG_POPULAR = [['SARA','Sara'],['CETINA','Cetina'],['SVETI ROK','Sveti Rok'],['LEDA','Leda']];
+  const BIG_BRAND_ALIAS = { 'CETI':'CETINA' };
+  const bigBrandOf = (pi)=> BIG_BRAND_ALIAS[PRODUCT_BRAND[pi]] || PRODUCT_BRAND[pi];
+  let bigBrandMode = 'all';            // 'all' | 'popular' | 'pick'
+  const bigBrands = new Set();         // used when mode is 'pick'
+  const bigBrandChips = document.getElementById('bigBrandChips');
+  bigBrandChips.addEventListener('click', e=>{
+    const btn = e.target.closest('.pack-chip'); if(!btn) return;
+    const v = btn.dataset.brand;
+    if(v==='*'){ bigBrandMode='all'; bigBrands.clear(); }
+    else if(v==='+'){ bigBrandMode='popular'; bigBrands.clear(); }
+    else {
+      if(bigBrandMode!=='pick'){ bigBrandMode='pick'; bigBrands.clear(); }
+      if(bigBrands.has(v)) bigBrands.delete(v); else bigBrands.add(v);
+      if(bigBrands.size===0) bigBrandMode='all';
+    }
+    renderBigPanel();
+  });
+  function bigBrandOk(pi){
+    const b = bigBrandOf(pi);
+    if(bigBrandMode==='popular') return BIG_POPULAR.some(x=>x[0]===b);
+    if(bigBrandMode==='pick') return bigBrands.has(b);
+    return true;
+  }
+  function renderBigBrandChips(rowsBeforeBrand){
+    const count = new Map();
+    rowsBeforeBrand.forEach(r=>{ const b=bigBrandOf(r.pi); count.set(b,(count.get(b)||0)+1); });
+    const popN = BIG_POPULAR.reduce((n,x)=> n+(count.get(x[0])||0), 0);
+    let html = `<button type="button" class="pack-chip pc-all" data-brand="*" aria-pressed="${bigBrandMode==='all'}">Sve marke <span class="pc-n">${rowsBeforeBrand.length}</span></button>`;
+    html += `<button type="button" class="pack-chip pc-all" data-brand="+" aria-pressed="${bigBrandMode==='popular'}">Najpopularnije <span class="pc-n">${popN}</span></button>`;
+    BIG_POPULAR.forEach(([k,label])=>{
+      const n = count.get(k)||0; if(!n) return;
+      html += `<button type="button" class="pack-chip" data-brand="${k}" aria-pressed="${bigBrandMode==='pick' && bigBrands.has(k)}">${label} <span class="pc-n">${n}</span></button>`;
+    });
+    bigBrandChips.innerHTML = html;
+  }
   [bigSizeSel, bigTypeSel, bigSortSel].forEach(el=> el.addEventListener('change', ()=> renderBigPanel()));
   bigChainChips.addEventListener('click', e=>{
     const btn = e.target.closest('.pack-chip'); if(!btn) return;
@@ -2963,6 +3000,8 @@
     rows = rows.map(r=> Object.assign(r, { perLiter: r.price / r.volLiters })).filter(r=> r.perLiter >= BIG_MIN_LITER);
     const seen = new Set();
     rows = rows.filter(r=>{ const k = r.chain+'|'+stripDia(r.name).replace(/\s+/g,' ').trim()+'|'+r.price; if(seen.has(k)) return false; seen.add(k); return true; });
+    renderBigBrandChips(rows);
+    rows = rows.filter(r=> bigBrandOk(r.pi));
     bigChainChips.innerHTML = chainChipsHtml(rows, bigChains);
     if(bigChains.size) rows = rows.filter(r=> bigChains.has(r.chain));
     rows.sort(sortBy==='price' ? (a,b)=> a.price-b.price || a.perLiter-b.perLiter : (a,b)=> a.perLiter-b.perLiter || a.price-b.price);
@@ -2978,7 +3017,7 @@
       + '<th class="num"><span class="pp-long">Cijena boce</span><span class="pp-short">Boca</span></th>'
       + '<th class="num"><span class="pp-long">Cijena litre</span><span class="pp-short">Litra</span></th></tr></thead><tbody>';
     rows.forEach(r=>{
-      const brand = brandLabel(PRODUCT_BRAND[r.pi]);
+      const brand = brandLabel(bigBrandOf(r.pi));
       const title = brand!==UNKNOWN_BRAND ? brand : r.name;
       const tag = r.onPromo ? `<span class="pp-tag">akcija${r.promoDepth!==null?' −'+Math.round(r.promoDepth*100)+'%':''}</span>` : '';
       const cheap = Math.abs(r.perLiter-minL)<1e-9;
