@@ -177,9 +177,20 @@
   // so everything it carries is months old and would misrepresent the market.
   const EXCLUDED_CHAINS = new Set(['brodokomerc']);
   const CHAINS_LIVE = CHAINS.filter(c=>!EXCLUDED_CHAINS.has(c));
+  // ---- "Moji dućani": the chains a visitor shops in, remembered in this browser ----
+  const MY_CHAINS_KEY = 'cv.mojiDucani';
+  const myChains = new Set();
+  try{ (JSON.parse(localStorage.getItem(MY_CHAINS_KEY) || '[]') || []).forEach(c=>{ if(CHAINS_LIVE.includes(c)) myChains.add(c); }); }catch(e){}
+  function saveMyChains(){ try{ localStorage.setItem(MY_CHAINS_KEY, JSON.stringify(Array.from(myChains))); }catch(e){} }
+  // long chain button rows show the busiest chains first and fold the rest away
+  const CHIP_LIMIT = 10;
+  const chipOpen = { pack:false, big:false };
 
   const MAJOR_CHAINS = ['kaufland','spar','lidl','plodine','tommy','konzum','metro'];
   const MAJOR_CHAINS_SET = new Set(MAJOR_CHAINS.filter(c=>CHAINS.includes(c)));
+  // the ten chains that matter most to shoppers (table 1, filter buttons kept in view)
+  const IMPORTANT_CHAINS = ['konzum','kaufland','lidl','spar','plodine','studenac','ribola','tommy','metro','eurospin'];
+  const IMPORTANT_CHAINS_SET = new Set(IMPORTANT_CHAINS.filter(c=>CHAINS.includes(c)));
 
   const TYPE_LABELS = { negazirana:"Negazirana", gazirana:"Gazirana", aromatizirana:"Aromatizirana", nepoznato:"Ostalo" };
   const SERIES_COLORS = ['--series-1','--series-2','--series-3','--series-4','--series-5','--series-6','--series-7','--series-8'];
@@ -380,7 +391,21 @@
   const BRAND_LABELS = { 'LEDA': 'LEDA (NARDUM)', 'K CLASSIC': 'K CLASSIC (KAUFLAND)', 'SAGUARO': 'SAGUARO (LIDL)', 'NO BRAND': 'NO BRAND (EUROSPIN)',
     'S BUDGET': 'S-BUDGET (SPAR)', 'DESPAR': 'DESPAR (SPAR)', 'SPAR QUALITATSMARKE': 'SPAR',
     'BLUES': 'BLUES (EUROSPIN)', 'GINEVRA': 'GINEVRA (EUROSPIN)', 'VODA RM': 'PLODINE', 'ELAN': 'ELAN (PLODINE)' };
-  function brandLabel(b){ return BRAND_LABELS[b] || b; }
+  // Brand names come in capitals ("SARAJEVSKI KISELJAK"); shown in normal case
+  // they read faster: "Sarajevski Kiseljak", "K Classic (Kaufland)", "S-Budget (Spar)".
+  const CASE_FIX = { 'Aro':'ARO', 'Uff':'UFF', 'Hipp':'HiPP', 'Ktc':'KTC', 'Ntl':'NTL', 'Dm':'dm', 'Mg':'Mg', 'Ii':'II' };
+  function prettyCase(s){
+    return String(s||'').toLowerCase()
+      .replace(/(^|[\s(\-\/.+&])(\p{L})/gu, (m,a,b)=> a + b.toUpperCase())
+      .replace(/[\p{L}\d]+/gu, w=> /\d/.test(w) ? w.toUpperCase() : (CASE_FIX[w] || w));
+  }
+  const brandLabelCache = new Map();
+  function brandLabel(b){
+    if(b===UNKNOWN_BRAND || !b) return b;
+    let v = brandLabelCache.get(b);
+    if(v===undefined){ v = prettyCase(BRAND_LABELS[b] || b); brandLabelCache.set(b, v); }
+    return v;
+  }
   const DISCONTINUED_BRANDS = new Set(['KALA','KALNICKA']);
   // Brand/chain pairs that have been delisted: the chain no longer carries the
   // brand at all, so its last recorded prices are stale and would otherwise keep
@@ -670,10 +695,17 @@
   const chainChipsEl = document.getElementById('chainChips');
   const ALL_CHAINS_SORTED = CHAINS_LIVE.slice().sort((a,b)=>chainLabel(a).localeCompare(chainLabel(b),'hr'));
   function renderChainChips(){
-    chainChipsEl.innerHTML = ALL_CHAINS_SORTED.map(c=>
-      `<button type="button" class="chip" aria-pressed="${state.chains.has(c)?'true':'false'}" data-chain="${escapeHtml(c)}">${escapeHtml(chainLabel(c))}</button>`
-    ).join('');
-    chainChipsEl.querySelectorAll('.chip').forEach(btn=>{
+    // the ten big chains (plus anything picked or marked as "moji") stay in view,
+    // the other two dozen fold behind one button — on a phone they took a screen
+    const core = new Set(IMPORTANT_CHAINS.concat(MAJOR_CHAINS));
+    const visible = ALL_CHAINS_SORTED.filter(c=> state.chainChipsOpen || core.has(c) || state.chains.has(c) || myChains.has(c));
+    const hiddenN = ALL_CHAINS_SORTED.length - visible.length;
+    chainChipsEl.innerHTML = visible.map(c=>
+      `<button type="button" class="chip" aria-pressed="${state.chains.has(c)?'true':'false'}" data-chain="${escapeHtml(c)}">${myChains.has(c)?'<span class="pc-star">★</span> ':''}${escapeHtml(chainLabel(c))}</button>`
+    ).join('') + ((hiddenN>0 || state.chainChipsOpen) ? `<button type="button" class="chip chip-more">${state.chainChipsOpen ? 'Manje lanaca' : '+ još ' + hiddenN + ' lanaca'}</button>` : '');
+    const moreBtn = chainChipsEl.querySelector('.chip-more');
+    if(moreBtn) moreBtn.addEventListener('click', ()=>{ state.chainChipsOpen = !state.chainChipsOpen; renderChainChips(); });
+    chainChipsEl.querySelectorAll('.chip[data-chain]').forEach(btn=>{
       btn.addEventListener('click', ()=>{
         const c = btn.dataset.chain;
         if(state.chains.has(c)) state.chains.delete(c); else state.chains.add(c);
@@ -802,8 +834,6 @@
   // stays a compact reference no matter what the rest of the page is filtered to.
   // Still respects search text / type / veličina, since those narrow the product
   // itself rather than which stores or brands count as "popular".
-  const IMPORTANT_CHAINS = ['konzum','kaufland','lidl','spar','plodine','studenac','ribola','tommy','metro','eurospin'];
-  const IMPORTANT_CHAINS_SET = new Set(IMPORTANT_CHAINS.filter(c=>CHAINS.includes(c)));
   function isPopularProduct(pIdx){
     const p = PRODUCTS[pIdx];
     const [chain,name,brand,qty,unit] = p;
@@ -1313,13 +1343,13 @@
       const tag = r.onPromo ? ' <span class="pl-promo">akcija</span>' : (r.wasPromo ? ' <span class="chg-note">kraj akcije</span>' : '');
       // only say the date when it is not simply the day before
       const stale = (prevDayIso && DATES[r.prevIdx] !== prevDayIso) ? `<span class="chg-note"> (${fmtDateShort(DATES[r.prevIdx])})</span>` : '';
-      html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(PRODUCT_BRAND[r.pi]))}`
+      html += `<tr><td class="brand-cell">${escapeHtml(niceName(r.pi))}`
         + ` <span class="focus-vol"><span class="focus-dot">· </span>${escapeHtml(volumeBucketLabel(PRODUCT_VOLUME_KEY[r.pi]))}</span>`
         + `<span class="chg-name"><span class="chg-chain">${chainLabel(r.chain)} · </span>${escapeHtml(r.name)}</span></td>`
         + `<td>${chainLabel(r.chain)}</td>`
         + `<td class="num">${fmtEUR(r.before)}${stale}</td>`
         + `<td class="num">${fmtEUR(r.now)}${tag}</td>`
-        + `<td class="num"><span class="delta-pill ${cls}">${arrow} ${Math.abs(r.pct).toFixed(1)}%</span></td></tr>`;
+        + `<td class="num"><span class="delta-pill ${cls}">${arrow} ${fmtPct1(r.pct)}</span></td></tr>`;
     });
     html += '</tbody></table>';
     wrap.innerHTML = html;
@@ -1332,9 +1362,8 @@
 
   function renderHero(matchIdxs){
     const hero = document.getElementById('hero');
-    // The top of the page is a snapshot "as of" one day, so it ignores "od" -
-    // otherwise narrowing the period elsewhere (e.g. in Akcije) would silently
-    // empty the 90-day comparison here.
+    // prices as of the date picked at the top of the page; the old "90 dana" card
+    // averaged every size together and the second date picker is now at the top
     const byDate = buildByDate(matchIdxs, 0);
     const activeDateIdxs = Array.from(byDate.keys()).sort((a,b)=>a-b);
     if(activeDateIdxs.length===0){
@@ -1343,55 +1372,7 @@
     }
     const latestIdx = activeDateIdxs[activeDateIdxs.length-1];
     const latestAvg = byDate.get(latestIdx).sum / byDate.get(latestIdx).count;
-    const latestDate = DATES[latestIdx];
-
-    function deltaFrom(targetIso){
-      const cand = activeDateIdxs.filter(i=>DATES[i] <= targetIso);
-      if(cand.length===0) return null;
-      const idx = cand[cand.length-1];
-      const avg = byDate.get(idx).sum / byDate.get(idx).count;
-      return {avg, date: DATES[idx]};
-    }
-    const d90 = new Date(latestDate+'T00:00:00'); d90.setDate(d90.getDate()-90);
-    const d90iso = d90.toISOString().slice(0,10);
-    const from90 = deltaFrom(d90iso);
-
-    function deltaCard(label, base){
-      if(!base) return `<div class="delta-card"><span class="hero-label">${label}</span><span class="delta-context">nema dovoljno podataka</span></div>`;
-      const diff = latestAvg - base.avg;
-      const pct = base.avg>0 ? (diff/base.avg*100) : 0;
-      const cls = Math.abs(pct)<0.5 ? 'delta-flat' : (pct>0 ? 'delta-up':'delta-down');
-      const arrow = Math.abs(pct)<0.5 ? '≈' : (pct>0?'▲':'▼');
-      return `<div class="delta-card">
-        <span class="hero-label">${label}</span>
-        <div class="delta-row"><span class="delta-pill ${cls}">${arrow} ${Math.abs(pct).toFixed(1)}%</span></div>
-        <span class="delta-context">${fmtEUR(base.avg)} · ${fmtDateShort(base.date)}</span>
-      </div>`;
-    }
-
-    // One day, not a range: everything up here shows prices as of a single date.
-    // Period pickers (od–do) live with the sections that actually use a period.
-    const newestIso = DATES[DATES.length-1];
-    const dayOpts = DATES.slice().reverse().map(d=>`<option value="${d}"${d===state.dateTo?' selected':''}>${fmtDate(d)}</option>`).join('');
-    const dayCard = `<div class="delta-card">
-      <span class="hero-label">Stanje na dan</span>
-      <div class="hero-range"><select id="heroDate" aria-label="Stanje na dan">${dayOpts}</select></div>
-      <span class="delta-context">${state.dateTo===newestIso
-        ? 'najnoviji dostupni podaci'
-        : `<button type="button" class="preset-chip" id="heroDateNewest">Na najnoviji (${fmtDateShort(newestIso)})</button>`}</span>
-    </div>`;
-
-    hero.innerHTML = `
-      ${renderPriceCard(matchIdxs, latestAvg, latestDate, byDate.get(latestIdx).count)}
-      ${deltaCard('U odnosu na prije 90 dana', from90)}
-      ${dayCard}
-    `;
-    // the hero is rebuilt on every render, so these are always fresh elements —
-    // binding here cannot accumulate handlers
-    const hDay = document.getElementById('heroDate');
-    const hNewest = document.getElementById('heroDateNewest');
-    if(hDay) hDay.addEventListener('change', ()=> setDateTo(hDay.value));
-    if(hNewest) hNewest.addEventListener('click', ()=> setDateTo(newestIso));
+    hero.innerHTML = renderPriceCard(matchIdxs, latestAvg, DATES[latestIdx], byDate.get(latestIdx).count);
   }
 
   // Left hero card: a single "cijena na datum" number by default, or — the moment
@@ -1464,6 +1445,25 @@
   }
 
   // ================= BRANDS CHART =================
+  // ---- one size at a time in the chart and the brand matrix ----
+  // Averaging every bottle of a brand gave numbers like "Jamnica €3,36 in Metro":
+  // a 0,33 l bottle, a 1,5 l bottle and a 6-pack blended into a price of nothing.
+  // So these two look at one size: the one picked in the filters, else 1,5 l.
+  // With several sizes picked they compare the price of one litre instead.
+  function litersOf(pi){ return (PRODUCT_VOLUME_L[pi]||0) * (PRODUCT_PACK_MULT[pi]||1); }
+  function sizeScope(idxs){
+    const vols = Array.from(state.volumes);
+    if(vols.length===1){
+      return { idxs: idxs.filter(i=> PRODUCT_VOLUME_KEY[i]===vols[0]), perLiter:false, label:'cijena boce ' + volumeBucketLabel(vols[0]) };
+    }
+    if(vols.length===0){
+      const s15 = idxs.filter(i=> PRODUCT_VOLUME_KEY[i]==='s15');
+      if(s15.length) return { idxs: s15, perLiter:false, label:'cijena boce 1,5 l (za drugu veličinu odaberi je u filterima)' };
+    }
+    return { idxs: idxs.filter(i=> litersOf(i)>0), perLiter:true, label:'cijena litre, jer je odabrano više veličina' };
+  }
+  function scopedPrice(row, perLiter){ const p = shelfPrice(row); return perLiter ? p / litersOf(row[1]) : p; }
+
   function renderBrandsChart(matchIdxs){
     const svg = document.getElementById('chartBrands');
     const tt = document.getElementById('ttBrands');
@@ -1471,6 +1471,7 @@
     const note = document.getElementById('chartNote');
     svg.innerHTML=''; legend.innerHTML='';
     if(state.tab!=='brands') return;
+    const scope = sizeScope(matchIdxs); matchIdxs = scope.idxs;
 
     // group products by canonical brand among matches (same identity the brand
     // matrix and the brand-compare picker use, so a picked "Jamnica" isn't split
@@ -1490,9 +1491,9 @@
     }).sort((a,b)=>b.cnt-a.cnt).slice(0,cap);
 
     if(ranked.length===0){ note.textContent='Nema podataka za odabrani filtar.'; return; }
-    note.textContent = state.brands.size>0
-      ? `Usporedba marki: ${Array.from(state.brands).join(', ')}`
-      : `Top ${ranked.length} marki po broju zabilježenih cijena u odabranom filtru`;
+    note.textContent = (state.brands.size>0
+      ? `Usporedba marki: ${Array.from(state.brands).map(brandLabel).join(', ')}`
+      : `Top ${ranked.length} marki po broju zabilježenih cijena u odabranom filtru`) + ` · ${scope.label}`;
 
     const series = ranked.map((r,i)=>{
       const idxSet = new Set(r.idxs);
@@ -1502,7 +1503,7 @@
         if(!idxSet.has(row[1])) return;
         const d=row[0];
         if(!byDate.has(d)) byDate.set(d,{sum:0,count:0});
-        const o=byDate.get(d); o.sum+=shelfPrice(row); o.count++;
+        const o=byDate.get(d); o.sum+=scopedPrice(row, scope.perLiter); o.count++;
       });
       const pts = Array.from(byDate.keys()).sort((a,b)=>a-b).map(d=>[d, byDate.get(d).sum/byDate.get(d).count]);
       return {brand:r.brand, pts, color: cssVar(SERIES_COLORS[i%SERIES_COLORS.length])};
@@ -1603,6 +1604,7 @@
     const note = document.getElementById('chartNote');
     svg.innerHTML=''; legend.innerHTML='';
     if(state.tab!=='chains') return;
+    const scope = sizeScope(matchIdxs); matchIdxs = scope.idxs;
 
     // group products by chain among matches; cap to the color-slot count and
     // auto-rank by data volume (the chain filter above can select far more chains
@@ -1621,9 +1623,9 @@
 
     if(ranked.length===0){ note.textContent='Nema podataka za odabrani filtar.'; return; }
     const omittedCount = chainProducts.size - ranked.length;
-    note.textContent = omittedCount>0
+    note.textContent = (omittedCount>0
       ? `Top ${ranked.length} lanaca po broju zabilježenih cijena (od ${chainProducts.size} odabranih u filtru) — suzi odabir trgovina za prikaz svih`
-      : `Usporedba lanaca: ${ranked.map(r=>chainLabel(r.chain)).join(', ')}`;
+      : `Usporedba lanaca: ${ranked.map(r=>chainLabel(r.chain)).join(', ')}`) + ` · ${scope.label}`;
 
     const series = ranked.map((r,i)=>{
       const idxSet = new Set(r.idxs);
@@ -1633,7 +1635,7 @@
         if(!idxSet.has(row[1])) return;
         const d=row[0];
         if(!byDate.has(d)) byDate.set(d,{sum:0,count:0});
-        const o=byDate.get(d); o.sum+=shelfPrice(row); o.count++;
+        const o=byDate.get(d); o.sum+=scopedPrice(row, scope.perLiter); o.count++;
       });
       const pts = Array.from(byDate.keys()).sort((a,b)=>a-b).map(d=>[d, byDate.get(d).sum/byDate.get(d).count]);
       return {chain:r.chain, label: chainLabel(r.chain), pts, color: cssVar(SERIES_COLORS[i%SERIES_COLORS.length])};
@@ -1855,12 +1857,44 @@
 
   // shared <tr> markup for both the full "Proizvodi" table and the "Najpopularnije
   // vode" table below — same columns, same formatting.
+  // ---- readable article names ----
+  // A listing reads "VODA GAZ.0,5 L FUNKC.ANTISTRESS RADENSKA"; for people the
+  // article is "Radenska Antistress": the brand plus whatever tells this bottle
+  // apart from the brand's plain one (line, flavour, edition). Size, type and
+  // packaging have their own columns, so they and the filler words are dropped.
+  const NAME_STOP = new Set(('voda vode min mineralna miner mineral mineraln minerl prirodna prirod prir prirodno izvorska izvor izv izvorsk '
+    + 'stolna stol negazirana negaz neg nep gazirana gaz gazir pet pvc boca boce kom pak promo gratis pack pac plus doo '
+    + 'nmnp klc napitak pov povratna amb extra natural funkc funkcionalna tvornica the and sport sportski cep sportcep').split(' '));
+  const niceNameCache = new Map();
+  function niceName(pi){
+    let v = niceNameCache.get(pi); if(v!==undefined) return v;
+    const brand = PRODUCT_BRAND[pi];
+    const label = brand===UNKNOWN_BRAND ? '' : brandLabel(brand);
+    const brandWords = stripDia(label + ' ' + (brand===UNKNOWN_BRAND ? '' : brand)).split(/[^a-z0-9]+/).filter(w=> w.length>=3);
+    const raw = stripDia(PRODUCTS[pi][1]);
+    const toks = raw.replace(/\d+\s*[x*×+\/]\s*\d+(?:[.,]\d+)?/g,' ')
+                    .replace(/\d*[.,]?\d+\s*(?:ml|l|lt|kom)\b/g,' ')
+                    .split(/[^a-z0-9]+/).filter(Boolean);
+    const out = [];
+    for(const t of toks){
+      if(/\d/.test(t) || (t.length<3 && t!=='mg') || NAME_STOP.has(t)) continue;
+      if(brandWords.some(w=> w===t || w.startsWith(t) || (w.length>=4 && t.startsWith(w)))) continue;
+      if(!out.includes(t)) out.push(t);
+      if(out.length>=3) break;
+    }
+    let variant = out.map(w=> prettyCase(w)).join(' ');
+    if(/\bblago\b/.test(raw) && /\bgaz/.test(raw)) variant = variant.replace(/\bBlago\b/, 'blago gazirana');
+    v = label ? (variant ? label + ' ' + variant : label) : (variant || prettyCase(PRODUCTS[pi][1]));
+    niceNameCache.set(pi, v);
+    return v;
+  }
+  function fmtPct1(v){ return Math.abs(v).toLocaleString('hr-HR',{minimumFractionDigits:1, maximumFractionDigits:1}) + ' %'; }
   function productRowHtml(r){
     const changeCls = r.change===null ? 'delta-flat' : (r.change>0.5?'delta-up':(r.change<-0.5?'delta-down':'delta-flat'));
-    const changeTxt = r.change===null ? '—' : (r.change>0?'▲ ':(r.change<0?'▼ ':'≈ ')) + Math.abs(r.change).toFixed(1)+'%';
+    const changeTxt = r.change===null ? '—' : (r.change>0?'▲ ':(r.change<0?'▼ ':'≈ ')) + fmtPct1(r.change);
     const sparkColor = getComputedStyle(document.documentElement).getPropertyValue('--series-3').trim() || '#1baf7a';
     return `<tr>
-      <td><div class="pname">${escapeHtml(r.name)}</div><div class="pmeta">${escapeHtml(r.brand||'')}${r.qty?(' · '+escapeHtml(r.qty)):''}</div></td>
+      <td><div class="pname">${escapeHtml(niceName(r.pi))}</div><div class="pmeta">${escapeHtml(r.name)}</div></td>
       <td>${chainLabel(r.chain)}</td>
       <td><span class="type-badge">${TYPE_LABELS[r.wtype]}</span></td>
       <td>${volumeCellLabel(r.pi, r.volKey, r.volLiters)}</td>
@@ -2054,7 +2088,8 @@
   focusChipsEl.addEventListener('click', e=>{
     const btn = e.target.closest('.pack-chip'); if(!btn) return;
     const set = btn.dataset.kind==='vol' ? focusVols : focusChains, v = btn.dataset.v;
-    if(v==='*') set.clear(); else if(set.has(v)) set.delete(v); else set.add(v);
+    if(v==='__mine'){ focusChains.clear(); myChains.forEach(c=>{ if(FOCUS_CHAINS.includes(c)) focusChains.add(c); }); }
+    else if(v==='*') set.clear(); else if(set.has(v)) set.delete(v); else set.add(v);
     renderFocusMatrix();
   });
   function renderFocusChips(rows){
@@ -2064,7 +2099,12 @@
     let html = '<div class="focus-chip-row"><span class="focus-chip-label">Veličina</span>' + chip('vol','*','Sve',focusVols.size===0,true);
     vols.forEach(v=> html += chip('vol',v,volumeBucketLabel(v),focusVols.has(v)));
     html += '</div><div class="focus-chip-row"><span class="focus-chip-label">Lanci</span>' + chip('chain','*','Svi',focusChains.size===0,true);
-    chains.forEach(c=> html += chip('chain',c,chainLabel(c),focusChains.has(c)));
+    const mineHere = chains.filter(c=> myChains.has(c));
+    if(mineHere.length){
+      const on = focusChains.size===mineHere.length && mineHere.every(c=> focusChains.has(c));
+      html += `<button type="button" class="pack-chip pc-mine" data-kind="chain" data-v="__mine" aria-pressed="${on}">★ Moji dućani</button>`;
+    }
+    chains.forEach(c=> html += chip('chain',c,(myChains.has(c)?'★ ':'')+chainLabel(c),focusChains.has(c)));
     focusChipsEl.innerHTML = html + '</div>';
   }
   function renderFocusMatrix(){
@@ -2106,7 +2146,8 @@
       note.textContent = '';
       return;
     }
-    const SHOW_CHAINS = focusChains.size ? FOCUS_CHAINS.filter(c=> focusChains.has(c)) : FOCUS_CHAINS;
+    let SHOW_CHAINS = focusChains.size ? FOCUS_CHAINS.filter(c=> focusChains.has(c)) : FOCUS_CHAINS;
+    if(!SHOW_CHAINS.length) SHOW_CHAINS = FOCUS_CHAINS;
     note.textContent = `${list.length} artikala × ${SHOW_CHAINS.length} ${pluralHr(SHOW_CHAINS.length,'lanac','lanca','lanaca')}`;
 
     let html = '<table class="matrix focus-table"><thead>';
@@ -2486,29 +2527,23 @@
   function renderBrandMatrix(matchIdxs){
     const wrap = document.getElementById('matrixWrap');
     const note = document.getElementById('matrixNote');
-    const lastSeen = chainLastSeen();
-
-    // brand -> chain -> {sum,count} using each product's latest price
-    const cell = new Map(); // key `${brand}||${chain}` -> {sum,count}
-    const brandChains = new Map(); // brand -> Set(chain)
+    const scope = sizeScope(matchIdxs);
+    // brand -> chain -> rows, from each listing's latest price (buildRows drops
+    // listings a chain no longer carries)
+    const cell = new Map();          // `${brand}||${chain}` -> [rows]
+    const brandChains = new Map();   // brand -> Set(chain)
     const chainsUsed = new Set();
-    matchIdxs.forEach(pi=>{
-      const fullList = obsByProduct.get(pi);
-      if(!fullList || fullList.length===0) return;
-      const list = fullList.filter(r=> r[0] >= CUR_DATE_FROM_IDX && r[0] <= CUR_DATE_IDX);
-      if(list.length===0) return;
-      const chain = PRODUCTS[pi][0];
-      const cb = PRODUCT_BRAND[pi];   // cleaned + recovered brand, same identity as everywhere else
-      const last = list[list.length-1];
-      const chainLast = lastSeen.get(chain);
-      if(chainLast !== undefined && chainLast - last[0] > STALE_AFTER) return;   // no longer listed
-      const key = cb+'||'+chain;
-      if(!cell.has(key)) cell.set(key, {sum:0,count:0});
-      const o = cell.get(key); o.sum += shelfPrice(last); o.count++;
+    buildRows(scope.idxs).forEach(r=>{
+      const cb = PRODUCT_BRAND[r.pi], key = cb+'||'+r.chain;
+      if(!cell.has(key)) cell.set(key, []);
+      cell.get(key).push(r);
       if(!brandChains.has(cb)) brandChains.set(cb, new Set());
-      brandChains.get(cb).add(chain);
-      chainsUsed.add(chain);
+      brandChains.get(cb).add(r.chain);
+      chainsUsed.add(r.chain);
     });
+    const valueOf = (rows)=> scope.perLiter
+      ? rows.reduce((a,r)=> a + r.price/litersOf(r.pi), 0) / rows.length
+      : chainShelfPrice(rows);
 
     const chainCols = CHAINS.filter(c=>chainsUsed.has(c));
     const brands = Array.from(brandChains.keys()).sort((a,b)=>{
@@ -2521,17 +2556,20 @@
       note.textContent = '';
       return;
     }
-    note.textContent = `${brands.length} marki × ${chainCols.length} lanaca`;
+    note.textContent = `${brands.length} marki × ${chainCols.length} lanaca · ${scope.label}`;
 
     let html = '<table class="matrix"><thead><tr><th class="brand-head">Marka</th>';
     chainCols.forEach(c=> html += `<th title="${chainLabel(c)}">${chainLabel(c)}</th>`);
     html += '</tr></thead><tbody>';
     brands.forEach(b=>{
+      const vals = chainCols.map(c=>{ const rows = cell.get(b+'||'+c); return rows ? valueOf(rows) : null; });
+      const present = vals.filter(v=>v!==null);
+      const minV = present.length>1 ? Math.min(...present) : null;
       html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(b))}</td>`;
-      chainCols.forEach(c=>{
-        const o = cell.get(b+'||'+c);
-        if(o){ html += `<td class="num">${fmtEUR(o.sum/o.count)}</td>`; }
-        else { html += `<td class="num empty-cell">–</td>`; }
+      vals.forEach(v=>{
+        if(v===null){ html += '<td class="num empty-cell">–</td>'; return; }
+        const cheap = minV!==null && Math.abs(v-minV)<1e-9;
+        html += `<td class="num${cheap?' focus-cheap':''}">${fmtEUR(v)}${scope.perLiter?'<small class="per-l">/l</small>':''}</td>`;
       });
       html += '</tr>';
     });
@@ -2653,7 +2691,11 @@
     const agg = computePromoAgg(matchIdxs, rowKeyFn);
     const metric = state.promoMetric;
 
-    const chainCols = CHAINS.filter(c=>agg.chainsUsed.has(c));
+    // chains with the most promotions first, chains with none left out — in
+    // alphabetical order the first columns were small chains full of dashes
+    const chainTotals = new Map();
+    agg.cells.forEach((cell,key)=>{ if(cell.count>0){ const c = key.slice(key.lastIndexOf('||')+2); chainTotals.set(c, (chainTotals.get(c)||0)+cell.count); } });
+    const chainCols = Array.from(chainTotals.keys()).sort((a,b)=> (chainTotals.get(b)-chainTotals.get(a)) || chainLabel(a).localeCompare(chainLabel(b),'hr'));
     // only rows that actually ran a promo in the period — a table of mostly
     // dashes would bury the signal
     const rows = Array.from(agg.rowTotals.keys())
@@ -2863,26 +2905,9 @@
   [packSizeSel, packTypeSel, packSortSel].forEach(el=> el.addEventListener('change', ()=> renderPackPanel()));
   packChainChips.addEventListener('click', e=>{
     const btn = e.target.closest('.pack-chip'); if(!btn) return;
-    const c = btn.dataset.chain;
-    if(c==='*') packChains.clear();
-    else if(packChains.has(c)) packChains.delete(c);
-    else packChains.add(c);
-    renderPackPanel();
+    if(chipClick(btn.dataset.chain, packChains, 'pack')) renderPackPanel();
   });
-  // one button per chain that has at least one pack under the current size/type
-  // filter and date, with how many packs it has; a chain that drops out keeps no
-  // hidden selection behind
-  function renderPackChips(availRows){
-    const count = new Map();
-    availRows.forEach(r=> count.set(r.chain, (count.get(r.chain)||0)+1));
-    Array.from(packChains).forEach(c=>{ if(!count.has(c)) packChains.delete(c); });
-    const chains = Array.from(count.keys()).sort((a,b)=> (count.get(b)-count.get(a)) || chainLabel(a).localeCompare(chainLabel(b),'hr'));
-    let html = `<button type="button" class="pack-chip pc-all" data-chain="*" aria-pressed="${packChains.size===0}">Svi lanci <span class="pc-n">${availRows.length}</span></button>`;
-    chains.forEach(c=>{
-      html += `<button type="button" class="pack-chip" data-chain="${escapeHtml(c)}" aria-pressed="${packChains.has(c)}">${escapeHtml(chainLabel(c))} <span class="pc-n">${count.get(c)}</span></button>`;
-    });
-    packChainChips.innerHTML = html;
-  }
+  function renderPackChips(availRows){ packChainChips.innerHTML = chainChipsHtml(availRows, packChains, 'pack'); }
 
   // long lists open with the first rows only, and a button shows the rest
   const TABLE_PREVIEW = 15;
@@ -3042,18 +3067,34 @@
   [bigSizeSel, bigTypeSel, bigSortSel].forEach(el=> el.addEventListener('change', ()=> renderBigPanel()));
   bigChainChips.addEventListener('click', e=>{
     const btn = e.target.closest('.pack-chip'); if(!btn) return;
-    const c = btn.dataset.chain;
-    if(c==='*') bigChains.clear(); else if(bigChains.has(c)) bigChains.delete(c); else bigChains.add(c);
-    renderBigPanel();
+    if(chipClick(btn.dataset.chain, bigChains, 'big')) renderBigPanel();
   });
-  function chainChipsHtml(availRows, selected){
+  // one button per chain that has something under the current filters, busiest
+  // first, with how many articles it has; past the first ten (and anything picked
+  // or marked "moji") the rest fold behind "+ još N"
+  function chainChipsHtml(availRows, selected, kind){
     const count = new Map();
     availRows.forEach(r=> count.set(r.chain, (count.get(r.chain)||0)+1));
     Array.from(selected).forEach(c=>{ if(!count.has(c)) selected.delete(c); });
     const chains = Array.from(count.keys()).sort((a,b)=> (count.get(b)-count.get(a)) || chainLabel(a).localeCompare(chainLabel(b),'hr'));
+    const mineHere = chains.filter(c=> myChains.has(c));
+    const mineOn = mineHere.length>0 && selected.size===mineHere.length && mineHere.every(c=> selected.has(c));
     let html = `<button type="button" class="pack-chip pc-all" data-chain="*" aria-pressed="${selected.size===0}">Svi lanci <span class="pc-n">${availRows.length}</span></button>`;
-    chains.forEach(c=>{ html += `<button type="button" class="pack-chip" data-chain="${escapeHtml(c)}" aria-pressed="${selected.has(c)}">${escapeHtml(chainLabel(c))} <span class="pc-n">${count.get(c)}</span></button>`; });
+    if(mineHere.length) html += `<button type="button" class="pack-chip pc-mine" data-chain="__mine" aria-pressed="${mineOn}">★ Moji dućani</button>`;
+    let hidden = 0;
+    chains.forEach((c,i)=>{
+      if(!chipOpen[kind] && i>=CHIP_LIMIT && !selected.has(c) && !myChains.has(c)){ hidden++; return; }
+      html += `<button type="button" class="pack-chip" data-chain="${escapeHtml(c)}" aria-pressed="${selected.has(c)}">${myChains.has(c)?'<span class="pc-star">★</span>':''}${escapeHtml(chainLabel(c))} <span class="pc-n">${count.get(c)}</span></button>`;
+    });
+    if(hidden>0 || chipOpen[kind]) html += `<button type="button" class="pack-chip pc-more" data-chain="__more">${chipOpen[kind] ? 'Manje lanaca' : '+ još ' + hidden}</button>`;
     return html;
+  }
+  // returns true when the table needs redrawing
+  function chipClick(c, selected, kind){
+    if(c==='__more'){ chipOpen[kind] = !chipOpen[kind]; return true; }
+    if(c==='__mine'){ selected.clear(); myChains.forEach(x=> selected.add(x)); return true; }
+    if(c==='*') selected.clear(); else if(selected.has(c)) selected.delete(c); else selected.add(c);
+    return true;
   }
   function renderBigPanel(){
     const wrap = document.getElementById('bigWrap');
@@ -3069,7 +3110,7 @@
     rows = rows.filter(r=>{ const k = r.chain+'|'+stripDia(r.name).replace(/\s+/g,' ').trim()+'|'+r.price; if(seen.has(k)) return false; seen.add(k); return true; });
     renderBigBrandChips(rows);
     rows = rows.filter(r=> bigBrandOk(r.pi));
-    bigChainChips.innerHTML = chainChipsHtml(rows, bigChains);
+    bigChainChips.innerHTML = chainChipsHtml(rows, bigChains, 'big');
     if(bigChains.size) rows = rows.filter(r=> bigChains.has(r.chain));
     rows.sort(sortBy==='price' ? (a,b)=> a.price-b.price || a.perLiter-b.perLiter : (a,b)=> a.perLiter-b.perLiter || a.price-b.price);
     if(rows.length===0){
@@ -3100,6 +3141,106 @@
     wrap.innerHTML = html;
     note.textContent = `${allCount} ${pluralHr(allCount,'artikl','artikla','artikala')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}.`;
   }
+
+  // ================= BRZA TRAŽILICA: "Gdje je najjeftinije?" =================
+  // The question most visitors come with: pick a water and a size, get the chains
+  // from cheapest up, using the price most of a chain's stores charge (same as table 1).
+  const FINDER_BY_BRAND = new Map();   // brand -> [product idx]
+  for(let i=0;i<PRODUCTS.length;i++){
+    if(!packEligible(i)) continue;
+    const vk = PRODUCT_VOLUME_KEY[i], b = PRODUCT_BRAND[i];
+    if(vk==='unknown' || vk==='pack' || b===UNKNOWN_BRAND) continue;
+    if(DISCONTINUED_ARTICLES.has(b+'|'+vk) || CARTON_NOTE_RE.test(PRODUCTS[i][1])) continue;
+    if(!FINDER_BY_BRAND.has(b)) FINDER_BY_BRAND.set(b, []);
+    FINDER_BY_BRAND.get(b).push(i);
+  }
+  const finderBrandSel = document.getElementById('finderBrand');
+  const finderSizeSel = document.getElementById('finderSize');
+  const finderMine = document.getElementById('finderMine');
+  const finderMineWrap = document.getElementById('finderMineWrap');
+  const finderResults = document.getElementById('finderResults');
+  let finderShowAll = false;
+  (function initFinder(){
+    const brands = Array.from(FINDER_BY_BRAND.keys()).filter(b=> new Set(FINDER_BY_BRAND.get(b).map(i=>PRODUCTS[i][0])).size>=2);
+    const popular = POPULAR_BRANDS.filter(b=> brands.includes(b));
+    const others = brands.filter(b=> !popular.includes(b)).sort((a,b)=> brandLabel(a).localeCompare(brandLabel(b),'hr'));
+    const opt = b=> `<option value="${escapeHtml(b)}">${escapeHtml(brandLabel(b))}</option>`;
+    finderBrandSel.innerHTML = `<optgroup label="Najpopularnije">${popular.map(opt).join('')}</optgroup>`
+      + (others.length ? `<optgroup label="Ostale marke">${others.map(opt).join('')}</optgroup>` : '');
+    finderBrandSel.value = popular.includes('JANA') ? 'JANA' : (popular[0] || others[0] || '');
+    finderSizeSel.dataset.want = 's15';
+    finderBrandSel.addEventListener('change', ()=>{ finderShowAll=false; renderFinder(); });
+    finderSizeSel.addEventListener('change', ()=>{ finderSizeSel.dataset.want = finderSizeSel.value; finderShowAll=false; renderFinder(); });
+    finderMine.addEventListener('change', ()=> renderFinder());
+    finderResults.addEventListener('click', e=>{ if(e.target.closest('[data-finder-more]')){ finderShowAll = !finderShowAll; renderFinder(); } });
+  })();
+  function renderFinder(){
+    const b = finderBrandSel.value;
+    const all = buildRows(FINDER_BY_BRAND.get(b) || []);
+    // sizes this water has on the chosen date; keep the visitor's size when it exists
+    const vols = Array.from(new Set(all.map(r=>r.volKey))).sort((x,y)=> (VOLUME_ORDER.has(x)?VOLUME_ORDER.get(x):99) - (VOLUME_ORDER.has(y)?VOLUME_ORDER.get(y):99));
+    const want = finderSizeSel.dataset.want || 's15';
+    finderSizeSel.innerHTML = vols.map(v=>`<option value="${v}">${escapeHtml(volumeBucketLabel(v))}</option>`).join('');
+    const size = vols.includes(want) ? want : (vols.includes('s15') ? 's15' : vols[0]);
+    if(size) finderSizeSel.value = size;
+    finderMineWrap.hidden = myChains.size===0;
+    const byChain = new Map();
+    all.filter(r=> r.volKey===size).forEach(r=>{ if(!byChain.has(r.chain)) byChain.set(r.chain, []); byChain.get(r.chain).push(r); });
+    let list = Array.from(byChain.entries()).map(([chain, rows])=>({ chain, price: chainShelfPrice(rows), promo: rows.some(r=> r.onPromo) }));
+    if(finderMine.checked && myChains.size) list = list.filter(x=> myChains.has(x.chain));
+    list.sort((x,y)=> x.price-y.price || chainLabel(x.chain).localeCompare(chainLabel(y.chain),'hr'));
+    if(!list.length){
+      finderResults.innerHTML = `<div class="empty">${finderMine.checked && myChains.size ? 'Tvoji dućani nemaju ovaj artikl na odabrani dan.' : 'Nema cijena za ovaj artikl na odabrani dan.'}</div>`;
+      return;
+    }
+    const min = list[0].price;
+    const mult = size==='pack4' ? 4 : (size==='pack6' ? 6 : 1);
+    const preview = window.innerWidth <= 640 ? 5 : 8;   // a phone shows the top five, then a button
+    const shown = finderShowAll ? list : list.slice(0, preview);
+    let html = '<div class="fr-grid">';
+    shown.forEach(x=>{
+      const rank = 1 + list.filter(y=> y.price < x.price - 1e-9).length;
+      const cheap = Math.abs(x.price-min) < 1e-9;
+      const diff = cheap ? 'najjeftinije' : '+' + Math.max(1, Math.round((x.price-min)/min*100)) + ' % skuplje';
+      html += `<div class="fr-card${cheap?' fr-cheap':''}${myChains.has(x.chain)?' fr-mine':''}">`
+        + `<span class="fr-rank">${rank}.</span>`
+        + `<div class="fr-main"><span class="fr-chain">${myChains.has(x.chain)?'<span class="pc-star">★</span>':''}${escapeHtml(chainLabel(x.chain))}</span>`
+        + `<span class="fr-diff">${diff}${x.promo?' · <b>akcija</b>':''}</span></div>`
+        + `<div class="fr-price">${fmtEUR(x.price)}${mult>1?`<small>${fmtEUR(x.price/mult)} / boca</small>`:''}</div></div>`;
+    });
+    html += '</div>';
+    if(list.length>preview) html += `<button type="button" class="preset-chip table-more" data-finder-more>${finderShowAll ? 'Prikaži manje' : 'Prikaži sve (' + list.length + ')'}</button>`;
+    finderResults.innerHTML = html;
+  }
+  // ---- editor for "Moji dućani" ----
+  (function myChainsEditor(){
+    const btn = document.getElementById('myChainsBtn');
+    const box = document.getElementById('myChainsEditor');
+    const chips = document.getElementById('myChainsChips');
+    const order = IMPORTANT_CHAINS.filter(c=> CHAINS_LIVE.includes(c))
+      .concat(CHAINS_LIVE.filter(c=> !IMPORTANT_CHAINS.includes(c)).sort((a,b)=> chainLabel(a).localeCompare(chainLabel(b),'hr')));
+    function paint(){
+      btn.textContent = myChains.size ? `★ Moji dućani (${myChains.size})` : '★ Odaberi moje dućane';
+      chips.innerHTML = order.map(c=> `<button type="button" class="pack-chip" data-c="${escapeHtml(c)}" aria-pressed="${myChains.has(c)}">${escapeHtml(chainLabel(c))}</button>`).join('');
+    }
+    function apply(){
+      [focusChains, packChains, bigChains].forEach(set=>{ set.clear(); myChains.forEach(c=> set.add(c)); });
+      saveMyChains(); paint(); renderChainChips(); render();
+    }
+    btn.addEventListener('click', ()=>{ box.hidden = !box.hidden; btn.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); });
+    chips.addEventListener('click', e=>{
+      const b = e.target.closest('[data-c]'); if(!b) return;
+      const c = b.dataset.c, wasEmpty = myChains.size===0;
+      if(myChains.has(c)) myChains.delete(c); else myChains.add(c);
+      if(wasEmpty && myChains.size) finderMine.checked = true;
+      apply();
+    });
+    document.getElementById('myChainsClear').addEventListener('click', ()=>{ myChains.clear(); finderMine.checked = false; apply(); });
+    document.getElementById('myChainsDone').addEventListener('click', ()=>{ box.hidden = true; btn.setAttribute('aria-expanded','false'); });
+    // saved from an earlier visit: the tables open on those chains
+    if(myChains.size){ finderMine.checked = true; [focusChains, packChains, bigChains].forEach(set=> myChains.forEach(c=> set.add(c))); }
+    paint();
+  })();
 
   // ---- summary under the masthead ----
   const topDateSel = document.getElementById('topDateSel');
@@ -3155,12 +3296,41 @@
     renderPackPanel();
     renderBigPanel();
     renderSummary();
+    renderFinder();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
   document.getElementById('footUpdated').textContent = fmtDate(DATES[DATES.length-1]);
   document.getElementById('footShadow').textContent =
     `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće.`;
+
+  // ---- light / dark switch (the page already follows the device setting) ----
+  (function themeToggle(){
+    const btn = document.getElementById('themeToggle'); if(!btn) return;
+    const root = document.documentElement;
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
+    const MOON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 14.6A8.5 8.5 0 0 1 9.4 3.7a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21 15.4a.6.6 0 0 0-.7-.8z"/></svg>';
+    const isDark = ()=> root.dataset.theme ? root.dataset.theme==='dark' : !!(mq && mq.matches);
+    const paint = ()=>{ const d = isDark(); btn.innerHTML = d ? SUN : MOON; btn.title = d ? 'Svijetli način' : 'Tamni način'; btn.setAttribute('aria-pressed', d ? 'true' : 'false'); };
+    btn.addEventListener('click', ()=>{
+      const next = isDark() ? 'light' : 'dark';
+      root.dataset.theme = next;
+      try{ localStorage.setItem('cv.theme', next); }catch(e){}
+      paint(); render();
+    });
+    if(mq && mq.addEventListener) mq.addEventListener('change', ()=>{ if(!root.dataset.theme){ paint(); render(); } });
+    paint();
+  })();
+  (function growthMore(){
+    const btn = document.getElementById('growthMoreBtn'), box = document.getElementById('growthControls');
+    if(!btn || !box) return;
+    btn.addEventListener('click', ()=>{
+      const open = box.classList.toggle('show-more');
+      btn.textContent = open ? 'Manje opcija' : 'Više opcija';
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  })();
 
   render();
   window.addEventListener('resize', ()=>{ render(); });
