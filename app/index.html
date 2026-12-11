@@ -884,7 +884,9 @@
     .fr-price{ font-size:17px; }
   }
   /* the top keeps only the date picker */
-  .summary{ margin:6px 0 2px; }
+  .summary{ margin:6px 0 2px; align-items:center; }
+  .summary .mychains-btn{ align-self:center; }
+  #myChainsEditor{ margin-top:10px; }
   .summary-date{ flex-direction:row; align-items:center; gap:12px; padding:10px 14px; }
   .summary-date select{ min-width:190px; }
   /* ===== tablica 1: svih deset lanaca bez vučenja u stranu ===== */
@@ -938,25 +940,12 @@
 
   <div class="summary" id="summary">
     <label class="summary-date"><span>Cijene na dan</span><select id="topDateSel" aria-label="Datum cijena"></select></label>
+    <button type="button" class="preset-chip mychains-btn" id="myChainsBtn" aria-expanded="false">★ Odaberi moje dućane</button>
   </div>
-
-  <div class="finder" id="finder">
-    <div class="finder-head">
-      <h2>Gdje je najjeftinije?</h2>
-      <p>Odaberi vodu i veličinu, a dućani se poredaju od najjeftinijeg.</p>
-    </div>
-    <div class="finder-controls">
-      <label class="tier-ctl"><span>Voda</span><select id="finderBrand" aria-label="Marka vode"></select></label>
-      <label class="tier-ctl"><span>Veličina</span><select id="finderSize" aria-label="Veličina"></select></label>
-      <label class="finder-mine" id="finderMineWrap" hidden><input type="checkbox" id="finderMine"> <span>samo moji dućani</span></label>
-      <button type="button" class="preset-chip mychains-btn" id="myChainsBtn" aria-expanded="false">★ Odaberi moje dućane</button>
-    </div>
-    <div class="mychains" id="myChainsEditor" hidden>
-      <p>Označi dućane u kojima kupuješ. Stranica ih pamti u ovom pregledniku i koristi ih ovdje i u tablicama 1, 3 i 4.</p>
-      <div class="pack-chips" id="myChainsChips"></div>
-      <div class="mychains-actions"><button type="button" class="preset-chip" id="myChainsClear">Očisti</button><button type="button" class="preset-chip" id="myChainsDone">Gotovo</button></div>
-    </div>
-    <div class="finder-results" id="finderResults"></div>
+  <div class="mychains" id="myChainsEditor" hidden>
+    <p>Označi dućane u kojima kupuješ. Stranica ih pamti u ovom pregledniku i odmah ih koristi u tablicama 1, 3 i 4.</p>
+    <div class="pack-chips" id="myChainsChips"></div>
+    <div class="mychains-actions"><button type="button" class="preset-chip" id="myChainsClear">Očisti</button><button type="button" class="preset-chip" id="myChainsDone">Gotovo</button></div>
   </div>
 
   <section class="group" id="grp-usporedi">

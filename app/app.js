@@ -537,7 +537,7 @@
   // Studenac reports its real range from about 1 050 stores, but "SARA VODA 0,5L"
   // comes from 9 of them and "VODA CETINA 15 l" from one; Lidl's "Studenac
   // gazirana 1,5 l" from 4 of 585. For a shopper that chain doesn't carry the
-  // article, so the comparisons (table 1, the finder, packs, big bottles, brand
+  // article, so the comparisons (table 1, packs, big bottles, brand
   // matrix) leave out a listing reported by under 3 % of its chain's stores.
   // Chains with fewer than 50 stores are left alone.
   const CHAIN_STORES = new Map();   // chain -> stores reporting on its latest day
@@ -3152,6 +3152,10 @@
     const mineHere = chains.filter(c=> myChains.has(c));
     const mineOn = mineHere.length>0 && selected.size===mineHere.length && mineHere.every(c=> selected.has(c));
     let html = `<button type="button" class="pack-chip pc-all" data-chain="*" aria-pressed="${selected.size===0}">Svi lanci <span class="pc-n">${availRows.length}</span></button>`;
+    // the ten big chains in one click (Konzum, Kaufland, Lidl, Spar, Plodine, …)
+    const mainHere = chains.filter(c=> IMPORTANT_CHAINS_SET.has(c));
+    const mainOn = mainHere.length>0 && selected.size===mainHere.length && mainHere.every(c=> selected.has(c));
+    if(mainHere.length) html += `<button type="button" class="pack-chip pc-all" data-chain="__main" aria-pressed="${mainOn}">Glavni lanci <span class="pc-n">${mainHere.reduce((a,c)=> a+count.get(c), 0)}</span></button>`;
     if(mineHere.length) html += `<button type="button" class="pack-chip pc-mine" data-chain="__mine" aria-pressed="${mineOn}">★ Moji dućani</button>`;
     let hidden = 0;
     chains.forEach((c,i)=>{
@@ -3165,6 +3169,7 @@
   function chipClick(c, selected, kind){
     if(c==='__more'){ chipOpen[kind] = !chipOpen[kind]; return true; }
     if(c==='__mine'){ selected.clear(); myChains.forEach(x=> selected.add(x)); return true; }
+    if(c==='__main'){ selected.clear(); IMPORTANT_CHAINS_SET.forEach(x=> selected.add(x)); return true; }
     if(c==='*') selected.clear(); else if(selected.has(c)) selected.delete(c); else selected.add(c);
     return true;
   }
@@ -3214,76 +3219,6 @@
     note.textContent = `${allCount} ${pluralHr(allCount,'artikl','artikla','artikala')} · cijene na dan ${fmtDate(DATES[CUR_DATE_IDX]).replace(/\.$/,'')}.`;
   }
 
-  // ================= BRZA TRAŽILICA: "Gdje je najjeftinije?" =================
-  // The question most visitors come with: pick a water and a size, get the chains
-  // from cheapest up, using the price most of a chain's stores charge (same as table 1).
-  const FINDER_BY_BRAND = new Map();   // brand -> [product idx]
-  for(let i=0;i<PRODUCTS.length;i++){
-    if(!packEligible(i)) continue;
-    const vk = PRODUCT_VOLUME_KEY[i], b = PRODUCT_BRAND[i];
-    if(vk==='unknown' || vk==='pack' || b===UNKNOWN_BRAND) continue;
-    if(DISCONTINUED_ARTICLES.has(b+'|'+vk) || CARTON_NOTE_RE.test(PRODUCTS[i][1])) continue;
-    if(!FINDER_BY_BRAND.has(b)) FINDER_BY_BRAND.set(b, []);
-    FINDER_BY_BRAND.get(b).push(i);
-  }
-  const finderBrandSel = document.getElementById('finderBrand');
-  const finderSizeSel = document.getElementById('finderSize');
-  const finderMine = document.getElementById('finderMine');
-  const finderMineWrap = document.getElementById('finderMineWrap');
-  const finderResults = document.getElementById('finderResults');
-  let finderShowAll = false;
-  (function initFinder(){
-    const brands = Array.from(FINDER_BY_BRAND.keys()).filter(b=> new Set(FINDER_BY_BRAND.get(b).map(i=>PRODUCTS[i][0])).size>=2);
-    const popular = POPULAR_BRANDS.filter(b=> brands.includes(b));
-    const others = brands.filter(b=> !popular.includes(b)).sort((a,b)=> brandLabel(a).localeCompare(brandLabel(b),'hr'));
-    const opt = b=> `<option value="${escapeHtml(b)}">${escapeHtml(brandLabel(b))}</option>`;
-    finderBrandSel.innerHTML = `<optgroup label="Najpopularnije">${popular.map(opt).join('')}</optgroup>`
-      + (others.length ? `<optgroup label="Ostale marke">${others.map(opt).join('')}</optgroup>` : '');
-    finderBrandSel.value = popular.includes('JANA') ? 'JANA' : (popular[0] || others[0] || '');
-    finderSizeSel.dataset.want = 's15';
-    finderBrandSel.addEventListener('change', ()=>{ finderShowAll=false; renderFinder(); });
-    finderSizeSel.addEventListener('change', ()=>{ finderSizeSel.dataset.want = finderSizeSel.value; finderShowAll=false; renderFinder(); });
-    finderMine.addEventListener('change', ()=> renderFinder());
-    finderResults.addEventListener('click', e=>{ if(e.target.closest('[data-finder-more]')){ finderShowAll = !finderShowAll; renderFinder(); } });
-  })();
-  function renderFinder(){
-    const b = finderBrandSel.value;
-    const all = buildRows(FINDER_BY_BRAND.get(b) || []).filter(r=> !isRareListing(r));
-    // sizes this water has on the chosen date; keep the visitor's size when it exists
-    const vols = Array.from(new Set(all.map(r=>r.volKey))).sort((x,y)=> (VOLUME_ORDER.has(x)?VOLUME_ORDER.get(x):99) - (VOLUME_ORDER.has(y)?VOLUME_ORDER.get(y):99));
-    const want = finderSizeSel.dataset.want || 's15';
-    finderSizeSel.innerHTML = vols.map(v=>`<option value="${v}">${escapeHtml(volumeBucketLabel(v))}</option>`).join('');
-    const size = vols.includes(want) ? want : (vols.includes('s15') ? 's15' : vols[0]);
-    if(size) finderSizeSel.value = size;
-    finderMineWrap.hidden = myChains.size===0;
-    const byChain = new Map();
-    all.filter(r=> r.volKey===size).forEach(r=>{ if(!byChain.has(r.chain)) byChain.set(r.chain, []); byChain.get(r.chain).push(r); });
-    let list = Array.from(byChain.entries()).map(([chain, rows])=>({ chain, price: chainShelfPrice(rows), promo: rows.some(r=> r.onPromo) }));
-    if(finderMine.checked && myChains.size) list = list.filter(x=> myChains.has(x.chain));
-    list.sort((x,y)=> x.price-y.price || chainLabel(x.chain).localeCompare(chainLabel(y.chain),'hr'));
-    if(!list.length){
-      finderResults.innerHTML = `<div class="empty">${finderMine.checked && myChains.size ? 'Tvoji dućani nemaju ovaj artikl na odabrani dan.' : 'Nema cijena za ovaj artikl na odabrani dan.'}</div>`;
-      return;
-    }
-    const min = list[0].price;
-    const mult = size==='pack4' ? 4 : (size==='pack6' ? 6 : 1);
-    const preview = window.innerWidth <= 640 ? 5 : 8;   // a phone shows the top five, then a button
-    const shown = finderShowAll ? list : list.slice(0, preview);
-    let html = '<div class="fr-grid">';
-    shown.forEach(x=>{
-      const rank = 1 + list.filter(y=> y.price < x.price - 1e-9).length;
-      const cheap = Math.abs(x.price-min) < 1e-9;
-      const diff = cheap ? 'najjeftinije' : '+' + Math.max(1, Math.round((x.price-min)/min*100)) + ' % skuplje';
-      html += `<div class="fr-card${cheap?' fr-cheap':''}${myChains.has(x.chain)?' fr-mine':''}">`
-        + `<span class="fr-rank">${rank}.</span>`
-        + `<div class="fr-main"><span class="fr-chain">${myChains.has(x.chain)?'<span class="pc-star">★</span>':''}${escapeHtml(chainLabel(x.chain))}</span>`
-        + `<span class="fr-diff">${diff}${x.promo?' · <b>akcija</b>':''}</span></div>`
-        + `<div class="fr-price">${fmtEUR(x.price)}${mult>1?`<small>${fmtEUR(x.price/mult)} / boca</small>`:''}</div></div>`;
-    });
-    html += '</div>';
-    if(list.length>preview) html += `<button type="button" class="preset-chip table-more" data-finder-more>${finderShowAll ? 'Prikaži manje' : 'Prikaži sve (' + list.length + ')'}</button>`;
-    finderResults.innerHTML = html;
-  }
   // ---- editor for "Moji dućani" ----
   (function myChainsEditor(){
     const btn = document.getElementById('myChainsBtn');
@@ -3302,15 +3237,14 @@
     btn.addEventListener('click', ()=>{ box.hidden = !box.hidden; btn.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); });
     chips.addEventListener('click', e=>{
       const b = e.target.closest('[data-c]'); if(!b) return;
-      const c = b.dataset.c, wasEmpty = myChains.size===0;
+      const c = b.dataset.c;
       if(myChains.has(c)) myChains.delete(c); else myChains.add(c);
-      if(wasEmpty && myChains.size) finderMine.checked = true;
       apply();
     });
-    document.getElementById('myChainsClear').addEventListener('click', ()=>{ myChains.clear(); finderMine.checked = false; apply(); });
+    document.getElementById('myChainsClear').addEventListener('click', ()=>{ myChains.clear(); apply(); });
     document.getElementById('myChainsDone').addEventListener('click', ()=>{ box.hidden = true; btn.setAttribute('aria-expanded','false'); });
     // saved from an earlier visit: the tables open on those chains
-    if(myChains.size){ finderMine.checked = true; [focusChains, packChains, bigChains].forEach(set=> myChains.forEach(c=> set.add(c))); }
+    if(myChains.size){ [focusChains, packChains, bigChains].forEach(set=> myChains.forEach(c=> set.add(c))); }
     paint();
   })();
 
@@ -3341,13 +3275,12 @@
     renderPackPanel();
     renderBigPanel();
     renderSummary();
-    renderFinder();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
   document.getElementById('footUpdated').textContent = fmtDate(DATES[DATES.length-1]);
   document.getElementById('footShadow').textContent =
-    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće. U usporedbama (tablica 1, tražilica, pakiranja, velike boce) izostavljeni su i artikli koje prijavljuje manje od 3 % trgovina velikog lanca (npr. artikl u 9 od 1.050 Studenčevih trgovina).`;
+    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće. U usporedbama (tablica 1, pakiranja, velike boce) izostavljeni su i artikli koje prijavljuje manje od 3 % trgovina velikog lanca (npr. artikl u 9 od 1.050 Studenčevih trgovina).`;
 
   // ---- light / dark switch (the page already follows the device setting) ----
   (function themeToggle(){
