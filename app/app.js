@@ -533,6 +533,24 @@
   });
   obsByProduct.forEach(list=> list.sort((a,b)=>a[0]-b[0]));
 
+  // ---- listings only a handful of a big chain's stores report ----
+  // Studenac reports its real range from about 1 050 stores, but "SARA VODA 0,5L"
+  // comes from 9 of them and "VODA CETINA 15 l" from one; Lidl's "Studenac
+  // gazirana 1,5 l" from 4 of 585. For a shopper that chain doesn't carry the
+  // article, so the comparisons (table 1, the finder, packs, big bottles, brand
+  // matrix) leave out a listing reported by under 3 % of its chain's stores.
+  // Chains with fewer than 50 stores are left alone.
+  const CHAIN_STORES = new Map();   // chain -> stores reporting on its latest day
+  (function(){
+    const lastDay = new Map();
+    OBS.forEach(r=>{ const c = PRODUCTS[r[1]][0]; if(!(lastDay.get(c) >= r[0])) lastDay.set(c, r[0]); });
+    OBS.forEach(r=>{ const c = PRODUCTS[r[1]][0]; if(r[0]===lastDay.get(c)) CHAIN_STORES.set(c, Math.max(CHAIN_STORES.get(c)||0, r[5]||0)); });
+  })();
+  function isRareListing(r){
+    const n = CHAIN_STORES.get(r.chain) || 0;
+    return n >= 50 && (r.storeCount||0) < n*0.03;
+  }
+
   // ---- duplicate ("shadow") listings ----
   // A chain sometimes files the same article twice: the same product re-entered
   // as a second SKU, often under noticeably different wording for the same real
@@ -2163,7 +2181,7 @@
       : 'Tko je koliko skup: jedan redak = marka + veličina, jedan stupac = lanac, u ćeliji zadnja cijena.';
     if(isPrivate) return renderPrivateLabelMatrix(wrap, note);
     // still / sparkling first, so the size and chain buttons only offer what that type has
-    const allRows = buildRows(getPopularProductIdxs()).filter(r=> r.volKey!=='unknown' && r.volKey!=='pack' && (focusType==='all' || r.wtype===focusType));
+    const allRows = buildRows(getPopularProductIdxs()).filter(r=> r.volKey!=='unknown' && r.volKey!=='pack' && (focusType==='all' || r.wtype===focusType) && !isRareListing(r));
     Array.from(focusVols).forEach(v=>{ if(!allRows.some(r=> r.volKey===v)) focusVols.delete(v); });
     renderFocusChips(allRows);
     const rows = focusVols.size ? allRows.filter(r=> focusVols.has(r.volKey)) : allRows;
@@ -2587,7 +2605,7 @@
     const cell = new Map();          // `${brand}||${chain}` -> [rows]
     const brandChains = new Map();   // brand -> Set(chain)
     const chainsUsed = new Set();
-    buildRows(scope.idxs).forEach(r=>{
+    buildRows(scope.idxs).filter(r=> !isRareListing(r)).forEach(r=>{
       const cb = PRODUCT_BRAND[r.pi], key = cb+'||'+r.chain;
       if(!cell.has(key)) cell.set(key, []);
       cell.get(key).push(r);
@@ -2982,7 +3000,7 @@
 
     // single 1,5 l bottle shelf price per chain + brand + water type, for the saving column
     const singles = new Map();
-    buildRows(SINGLE15_IDXS).forEach(r=>{
+    buildRows(SINGLE15_IDXS).filter(r=> !isRareListing(r)).forEach(r=>{
       const b = PRODUCT_BRAND[r.pi]; if(b===UNKNOWN_BRAND) return;
       const key = r.chain+'|'+b+'|'+r.wtype;
       if(!singles.has(key)) singles.set(key, []);
@@ -2996,7 +3014,7 @@
     singles.forEach((rows,key)=> singlePrice.set(key, chainShelfPrice(rows)));
     singlesAnyType.forEach((rows,key)=> singlePrice.set(key, chainShelfPrice(rows)));
 
-    let rows = buildRows(PACK_IDXS).filter(r=>
+    let rows = buildRows(PACK_IDXS).filter(r=> !isRareListing(r) &&
       (size==='all' || r.volKey===size) && (type==='all' || r.wtype===type));
     rows = rows.map(r=>{
       const mult = PRODUCT_PACK_MULT[r.pi];
@@ -3154,7 +3172,7 @@
     const wrap = document.getElementById('bigWrap');
     const note = document.getElementById('bigNote');
     const size = bigSizeSel.value, type = bigTypeSel.value, sortBy = bigSortSel.value;
-    let rows = buildRows(BIG_IDXS).filter(r=> r.volLiters>0 && (type==='all' || r.wtype===type));
+    let rows = buildRows(BIG_IDXS).filter(r=> !isRareListing(r) && r.volLiters>0 && (type==='all' || r.wtype===type));
     rows = rows.filter(r=>{
       if(size==='balon' || size==='galon') return r.volKey===size;
       return r.volKey==='balon' && Math.round(r.volLiters)===parseInt(size,10);
@@ -3230,7 +3248,7 @@
   })();
   function renderFinder(){
     const b = finderBrandSel.value;
-    const all = buildRows(FINDER_BY_BRAND.get(b) || []);
+    const all = buildRows(FINDER_BY_BRAND.get(b) || []).filter(r=> !isRareListing(r));
     // sizes this water has on the chosen date; keep the visitor's size when it exists
     const vols = Array.from(new Set(all.map(r=>r.volKey))).sort((x,y)=> (VOLUME_ORDER.has(x)?VOLUME_ORDER.get(x):99) - (VOLUME_ORDER.has(y)?VOLUME_ORDER.get(y):99));
     const want = finderSizeSel.dataset.want || 's15';
@@ -3329,7 +3347,7 @@
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
   document.getElementById('footUpdated').textContent = fmtDate(DATES[DATES.length-1]);
   document.getElementById('footShadow').textContent =
-    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće.`;
+    `Izostavljeno je ${SHADOW_LISTINGS.size} ${pluralHr(SHADOW_LISTINGS.size,'dvostruki zapis','dvostruka zapisa','dvostrukih zapisa')}: isti lanac vodi isti artikl pod dva naziva, a jedan od njih pokriva desetak puta manje poslovnica (npr. Spar, S-Budget 7 l: €1,48 u jednoj poslovnici uz €1,75 u 143). Uvijek se uzima zapis koji pokriva više poslovnica. Izostavljeno je i ${BAD_LISTINGS.size} ${pluralHr(BAD_LISTINGS.size,'zapis','zapisa','zapisa')} s očito krivom veličinom ili cijenom (npr. pakiranje upisano kao jedna boca, prazna povratna boca ili gajba) te destilirana i demineralizirana voda, koja nije voda za piće. U usporedbama (tablica 1, tražilica, pakiranja, velike boce) izostavljeni su i artikli koje prijavljuje manje od 3 % trgovina velikog lanca (npr. artikl u 9 od 1.050 Studenčevih trgovina).`;
 
   // ---- light / dark switch (the page already follows the device setting) ----
   (function themeToggle(){
