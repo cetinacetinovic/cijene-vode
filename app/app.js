@@ -423,7 +423,8 @@
     if(v===undefined){ v = prettyCase(BRAND_LABELS[b] || b); brandLabelCache.set(b, v); }
     return v;
   }
-  const DISCONTINUED_BRANDS = new Set(['KALA','KALNICKA']);
+  // Goda and Sambi (Vitea/Ultra 6 l): no longer on sale anywhere (December 2026).
+  const DISCONTINUED_BRANDS = new Set(['KALA','KALNICKA','GODA','SAMBI']);
   // Brand/chain pairs that have been delisted: the chain no longer carries the
   // brand at all, so its last recorded prices are stale and would otherwise keep
   // showing up as that chain's current price. Keyed `BRAND|chain`.
@@ -431,7 +432,8 @@
   // Specific brand+size articles no longer produced (unlike DISCONTINUED_BRANDS,
   // this drops just one size — Studena still makes every other bottle size, only
   // the 5 l ("balon" bucket) is gone). Keyed `BRAND|volumeKey`.
-  const DISCONTINUED_ARTICLES = new Set(['STUDENA|balon']);
+  // San Terra 7 l: Kaufland no longer sells it (December 2026); its 2 l stays.
+  const DISCONTINUED_ARTICLES = new Set(['STUDENA|balon','SAN TERRA|balon']);
   function refineBrand(b){
     b = b.replace(/^BEZALKOHOLNA PICA\s+/,'').trim();      // category prefix, not part of the name
     if(BRAND_ALIASES[b]) b = BRAND_ALIASES[b];
@@ -2957,6 +2959,7 @@
     const chain = PRODUCTS[i][0];
     if(EXCLUDED_CHAINS.has(chain) || isHidden(i)) return false;
     if(DISCONTINUED_BRANDS.has(PRODUCT_BRAND[i]) || DELISTED.has(PRODUCT_BRAND[i] + '|' + chain)) return false;
+    if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[i] + '|' + PRODUCT_VOLUME_KEY[i])) return false;
     const wt = PRODUCT_WTYPE[i];
     return wt==='negazirana' || wt==='gazirana';
   }
