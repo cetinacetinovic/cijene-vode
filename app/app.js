@@ -51,6 +51,8 @@
   // mouthwash, ironing water, crates, empty carriers ("NOSILJKA ..." on its own,
   // not Jadranka's bottles sold "/NOSILJKA/"), empty and deposit bottles
   const NOT_WATER_ANY = /(\bdeo\+|\btoal\b|\btoal\.|\bpok\. ?set|\bpoklon set|tus gel|maram|\bvlaz|sprej|spray|isp\.? ?usta|za ispiranje|\bgajba|^nosiljk|prazna boca|^boca |\bamb\.(boca|gajba|dep)|\bpapir|glacanj|glacal)/;
+  // listings whose type was only guessed (no type from the source, no cue in the name)
+  const WEAK_WTYPE = new Set();
   function inferWtype(pIdx){
     const wt = PRODUCTS[pIdx][5];
     if(wt === 'aromatizirana') return wt;
@@ -65,9 +67,10 @@
     // When the name says it outright, the name wins over the source's type column,
     // which files e.g. Lidl "Mineralna voda negazirana", Kaufland "KLC Stolna voda
     // negazirana 2 l" and Despar "VODA NEGAZIRANA" as gazirana.
-    if(/negaz|\bneg\b/.test(name)) return 'negazirana';
-    if(/\bgaz/.test(name) || /\bsoda\b/.test(name)) return 'gazirana';
+    if(/negaz|\bneg\b|\bstill\b|naturell/.test(name)) return 'negazirana';
+    if(/\bgaz|\bsoda\b|sparkling|\bco2\b|carbonat|\bmild\b|\bblago\b/.test(name)) return 'gazirana';
     if(wt !== 'nepoznato') return wt;
+    WEAK_WTYPE.add(pIdx);
     // No cue either way. A small bottle sold as "mineralna" is the sparkling one in
     // Croatian shops (Despar "VODA MINERALNA 0,5 L" sits next to its "VODA
     // NEGAZIRANA 0,5 L"); big 5-7 l mineral water is still.
@@ -495,6 +498,31 @@
     if(PRODUCT_BRAND[i]==='CETINA' &&
        (/dinara|\bdina\./i.test(stripDia(p[1])) || /dinara/i.test(stripDia(p[2]||'')))) PRODUCT_BRAND[i] = 'CETINA DINARA';
   });
+
+  // Still or sparkling, where neither the source nor the name says it (runs after
+  // every brand correction above: Studenac files Jana under its own name). Konzum's
+  // "VODA MINERALNA JANA" or "MIN VODA JAMNICA" give no cue, and the guess above
+  // ("mineralna" = sparkling) made Jana sparkling and Jamnica still. The brand
+  // knows better: use what the brand is in the listings whose type is known
+  // (Jana 98 % still, Jamnica 99 % sparkling), when that is clear (75 % or more).
+  // Variant lines (Radenska Naturelle, Jamnica Mild) don't count towards the brand.
+  (function wtypeFromBrand(){
+    const VARIANT = /naturell|\bstill\b|\bmild\b|\bblago\b|sparkling|\bco2\b|carbonat/;
+    const tally = new Map();
+    PRODUCT_WTYPE.forEach((wt,i)=>{
+      if(WEAK_WTYPE.has(i) || (wt!=='negazirana' && wt!=='gazirana')) return;
+      const b = PRODUCT_BRAND[i];
+      if(b===UNKNOWN_BRAND || VARIANT.test(stripDia(PRODUCTS[i][1]))) return;
+      const t = tally.get(b) || {negazirana:0, gazirana:0}; t[wt]++; tally.set(b, t);
+    });
+    WEAK_WTYPE.forEach(i=>{
+      if(PRODUCT_WTYPE[i]!=='negazirana' && PRODUCT_WTYPE[i]!=='gazirana') return;
+      const t = tally.get(PRODUCT_BRAND[i]); if(!t) return;
+      const n = t.negazirana + t.gazirana; if(n < 3) return;
+      if(t.negazirana/n >= 0.75) PRODUCT_WTYPE[i] = 'negazirana';
+      else if(t.gazirana/n >= 0.75) PRODUCT_WTYPE[i] = 'gazirana';
+    });
+  })();
 
   // ---- indices by product ----
   const obsByProduct = new Map(); // prodIdx -> [obs rows]
@@ -2098,9 +2126,11 @@
 
   // ---- table 1: its own size and chain buttons ----
   const focusVols = new Set(), focusChains = new Set();
+  let focusType = 'all';   // 'all' | 'negazirana' | 'gazirana'
   const focusChipsEl = document.getElementById('focusChainChips');
   focusChipsEl.addEventListener('click', e=>{
     const btn = e.target.closest('.pack-chip'); if(!btn) return;
+    if(btn.dataset.kind==='type'){ focusType = btn.dataset.v; renderFocusMatrix(); return; }
     const set = btn.dataset.kind==='vol' ? focusVols : focusChains, v = btn.dataset.v;
     if(v==='__mine'){ focusChains.clear(); myChains.forEach(c=>{ if(FOCUS_CHAINS.includes(c)) focusChains.add(c); }); }
     else if(v==='*') set.clear(); else if(set.has(v)) set.delete(v); else set.add(v);
@@ -2110,7 +2140,9 @@
     const vols = Array.from(new Set(rows.map(r=>r.volKey))).sort((a,b)=> VOLUME_ORDER.get(a)-VOLUME_ORDER.get(b));
     const chains = FOCUS_CHAINS.filter(c=> rows.some(r=>r.chain===c));
     const chip = (kind,v,label,on,all)=> `<button type="button" class="pack-chip${all?' pc-all':''}" data-kind="${kind}" data-v="${escapeHtml(v)}" aria-pressed="${on}">${escapeHtml(label)}</button>`;
-    let html = '<div class="focus-chip-row"><span class="focus-chip-label">Veličina</span>' + chip('vol','*','Sve',focusVols.size===0,true);
+    let html = '<div class="focus-chip-row"><span class="focus-chip-label">Vrsta</span>'
+      + chip('type','all','Sve',focusType==='all',true) + chip('type','negazirana','Negazirana',focusType==='negazirana') + chip('type','gazirana','Gazirana',focusType==='gazirana')
+      + '</div><div class="focus-chip-row"><span class="focus-chip-label">Veličina</span>' + chip('vol','*','Sve',focusVols.size===0,true);
     vols.forEach(v=> html += chip('vol',v,volumeBucketLabel(v),focusVols.has(v)));
     html += '</div><div class="focus-chip-row"><span class="focus-chip-label">Lanci</span>' + chip('chain','*','Svi',focusChains.size===0,true);
     const mineHere = chains.filter(c=> myChains.has(c));
@@ -2130,7 +2162,9 @@
       ? 'Vlastite marke lanaca jedna do druge: jedan redak = veličina i tip, u ćeliji svaki artikl robne marke tog lanca.'
       : 'Tko je koliko skup: jedan redak = marka + veličina, jedan stupac = lanac, u ćeliji zadnja cijena.';
     if(isPrivate) return renderPrivateLabelMatrix(wrap, note);
-    const allRows = buildRows(getPopularProductIdxs()).filter(r=> r.volKey!=='unknown' && r.volKey!=='pack');
+    // still / sparkling first, so the size and chain buttons only offer what that type has
+    const allRows = buildRows(getPopularProductIdxs()).filter(r=> r.volKey!=='unknown' && r.volKey!=='pack' && (focusType==='all' || r.wtype===focusType));
+    Array.from(focusVols).forEach(v=>{ if(!allRows.some(r=> r.volKey===v)) focusVols.delete(v); });
     renderFocusChips(allRows);
     const rows = focusVols.size ? allRows.filter(r=> focusVols.has(r.volKey)) : allRows;
     const groups = new Map(); // `${brand}||${volKey}` -> {brand, volKey, chains: Map(chain -> {sum,count,names})}
@@ -2140,8 +2174,10 @@
       // "Pakiranje" bucket does not — it mixes 12×0,5 l with 24×0,33 l trays.
       if(r.volKey==='unknown' || r.volKey==='pack') return;
       const brand = PRODUCT_BRAND[r.pi];
-      const key = brand+'||'+r.volKey;
-      if(!groups.has(key)) groups.set(key, {brand, volKey:r.volKey, chains:new Map()});
+      // still and sparkling are different waters (Radenska Classic vs Naturelle),
+      // so they never share a row
+      const key = brand+'||'+r.volKey+'||'+r.wtype;
+      if(!groups.has(key)) groups.set(key, {brand, volKey:r.volKey, wtype:r.wtype, chains:new Map()});
       const g = groups.get(key);
       if(!g.chains.has(r.chain)) g.chains.set(r.chain, {prices:[],rows:[],count:0,names:[],promo:0,depth:null});
       const c = g.chains.get(r.chain); c.prices.push(r.price); c.rows.push(r); c.count++; c.names.push(r.name);
@@ -2153,7 +2189,10 @@
     // range to report.
     const list = Array.from(groups.values());
     const brandRank = new Map(POPULAR_BRANDS.map((b,i)=>[b,i]));
-    list.sort((a,b)=> (brandRank.get(a.brand)-brandRank.get(b.brand)) || (VOLUME_ORDER.get(a.volKey)-VOLUME_ORDER.get(b.volKey)));
+    list.sort((a,b)=> (brandRank.get(a.brand)-brandRank.get(b.brand)) || (VOLUME_ORDER.get(a.volKey)-VOLUME_ORDER.get(b.volKey)) || (a.wtype<b.wtype?1:-1));
+    // a brand that comes both still and sparkling says which row is which
+    const brandTypes = new Map();
+    list.forEach(g=>{ if(!brandTypes.has(g.brand)) brandTypes.set(g.brand, new Set()); brandTypes.get(g.brand).add(g.wtype); });
 
     if(list.length===0){
       wrap.innerHTML = '<div class="empty">Nema podataka za odabrano razdoblje i filtar.</div>';
@@ -2162,7 +2201,7 @@
     }
     let SHOW_CHAINS = focusChains.size ? FOCUS_CHAINS.filter(c=> focusChains.has(c)) : FOCUS_CHAINS;
     if(!SHOW_CHAINS.length) SHOW_CHAINS = FOCUS_CHAINS;
-    note.textContent = `${list.length} artikala × ${SHOW_CHAINS.length} ${pluralHr(SHOW_CHAINS.length,'lanac','lanca','lanaca')}`;
+    note.textContent = `${list.length} artikala × ${SHOW_CHAINS.length} ${pluralHr(SHOW_CHAINS.length,'lanac','lanca','lanaca')}${focusType==='all' ? '' : ' · ' + (focusType==='gazirana' ? 'samo gazirana' : 'samo negazirana')}`;
 
     let html = '<table class="matrix focus-table"><thead>';
     html += `<tr class="grouprow"><th class="brand-head"></th><th colspan="${SHOW_CHAINS.length}">cijena po lancu</th></tr>`;
@@ -2175,7 +2214,8 @@
       const vals = SHOW_CHAINS.map(c=>{ const o=g.chains.get(c); return o ? chainShelfPrice(o.rows) : null; });
       const present = vals.filter(v=>v!==null);
       const minV = Math.min(...present);
-      html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(g.brand))} <span class="focus-vol"><span class="focus-dot">· </span>${volumeBucketLabel(g.volKey)}</span></td>`;
+      const typeNote = brandTypes.get(g.brand).size>1 ? ' · ' + g.wtype : '';
+      html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(g.brand))} <span class="focus-vol"><span class="focus-dot">· </span>${volumeBucketLabel(g.volKey)}${typeNote}</span></td>`;
       SHOW_CHAINS.forEach((c,i)=>{
         const v = vals[i];
         if(v===null){ html += '<td class="num empty-cell">–</td>'; return; }
