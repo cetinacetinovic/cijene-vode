@@ -904,6 +904,17 @@
     table.focus-table th, table.focus-table td{ padding:11px 9px; }
     table.focus-table td.brand-cell{ min-width:130px; }
   }
+  /* ===== razine cijena kroz vrijeme ===== */
+  .th-summary{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px,1fr)); gap:10px; margin-top:14px; }
+  .th-card{ border:1px solid var(--line); border-radius:12px; padding:11px 14px; background:var(--surface-raised); border-left:4px solid var(--c); }
+  .th-card-label{ font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--c); }
+  .th-card-move{ font-family:"IBM Plex Sans", system-ui, sans-serif; font-variant-numeric:tabular-nums; font-size:19px; font-weight:700; color:var(--ink); margin:4px 0 2px; }
+  .th-card-move .up{ color:var(--red, #c0392b); } .th-card-move .down{ color:var(--accent-ink); }
+  .th-card-sub{ font-size:12.5px; color:var(--ink-muted); }
+  .th-step{ fill:none; stroke-width:2.6; stroke-linejoin:round; }
+  .th-band{ opacity:.10; }
+  #thItemSel{ min-width:280px; max-width:100%; }
+  @media (max-width:640px){ #thItemSel{ min-width:0; width:100%; } .th-summary{ grid-template-columns:1fr; } }
 </style>
 
 <div class="wrap">
@@ -931,11 +942,12 @@
     <a href="#sec-promjene">5 · Promjene od jučer</a>
     <a href="#sec-akcije">6 · Akcije</a>
     <a href="#sec-rast">7 · Rast cijena</a>
+    <a href="#sec-razine-graf">8 · Razine kroz vrijeme</a>
     <span class="secnav-group">Detaljno</span>
-    <a href="#sec-filteri">8 · Filteri i grafovi</a>
-    <a href="#sec-marke">9 · Marke po dućanima</a>
-    <a href="#sec-proizvodi">10 · Svi proizvodi</a>
-    <a href="#sec-razine">11 · Razine cijena</a>
+    <a href="#sec-filteri">9 · Filteri i grafovi</a>
+    <a href="#sec-marke">10 · Marke po dućanima</a>
+    <a href="#sec-proizvodi">11 · Svi proizvodi</a>
+    <a href="#sec-razine">12 · Razine cijena</a>
   </nav>
 
   <div class="summary" id="summary">
@@ -1151,6 +1163,28 @@
     <div class="table-wrap" id="growthWrap"></div>
     <div class="promo-legend" id="growthLegend"></div>
   </div>
+
+  <div class="panel" id="sec-razine-graf">
+    <div class="panel-head hd">
+      <div class="panel-heading"><span class="sec-badge">8</span><div>
+        <span class="panel-title">Razine cijena kroz vrijeme</span>
+        <span class="panel-purpose">Isti artikl u jednom lancu često ima više cijena, ovisno o trgovini. Svaka crta je jedna razina, pa se vidi koliko je koja porasla.</span>
+      </div></div>
+    </div>
+    <details class="howto"><summary>Kako čitati ovaj graf</summary><p class="howto-body">Lanac ne naplaćuje svugdje isto: npr. jedna skupina trgovina ima €0,85, druga €0,95. Svaka takva cijena je jedna razina. Graf crta po jednu crtu za svaku razinu koju artikl ima danas: najnižu, srednju i najvišu. Kad je ranije bilo manje razina, crte se u tom dijelu spajaju, jer su tada te trgovine imale istu cijenu. Razine u manje od 3 % trgovina lanca se ne crtaju, jer su to obično pojedinačne trgovine. Akcijske cijene se ne računaju kao razina, graf pokazuje redovne cijene. Ispod grafa piše koliko je svaka razina porasla u odabranom razdoblju i u koliko je trgovina danas.</p></details>
+    <div class="tier-controls">
+      <label class="tier-ctl"><span>Lanac</span><select id="thChainSel" aria-label="Lanac"></select></label>
+      <label class="tier-ctl"><span>Artikl</span><select id="thItemSel" aria-label="Artikl"></select></label>
+      <label class="tier-ctl"><span>Razdoblje</span><select id="thRangeSel" aria-label="Razdoblje">
+        <option value="90">Zadnja 3 mjeseca</option><option value="182">Zadnjih 6 mjeseci</option><option value="365">Zadnjih godinu dana</option><option value="0" selected>Cijela povijest</option>
+      </select></label>
+    </div>
+    <div class="chart-wrap" id="thWrap">
+      <svg class="chart" id="thChart" viewBox="0 0 1000 340" preserveAspectRatio="none"></svg>
+      <div class="tooltip" id="thTip"></div>
+    </div>
+    <div class="th-summary" id="thSummary"></div>
+  </div>
   </section>
 
   <section class="group" id="grp-detaljno">
@@ -1158,7 +1192,7 @@
 
   <div class="panel" id="sec-filteri">
     <div class="panel-head hd" style="margin-bottom:14px;">
-      <div class="panel-heading"><span class="sec-badge">8</span><div>
+      <div class="panel-heading"><span class="sec-badge">9</span><div>
         <span class="panel-title">Filteri i grafovi</span>
         <span class="panel-purpose">Upravljačka ploča: razdoblje, lanci, tip vode, veličine i marke. Sve u ovoj cjelini (graf, tablica marki, popis proizvoda) prati ovaj odabir.</span>
       </div></div>
@@ -1239,7 +1273,7 @@
 
   <div class="panel" id="sec-marke">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">9</span><div>
+      <div class="panel-heading"><span class="sec-badge">10</span><div>
         <span class="panel-title">Marke po dućanima</span>
         <span class="panel-purpose">Zadnja cijena svake marke u svakom lancu — širi pogled od tablice 1, prati filtere ove cjeline.</span>
       </div></div>
@@ -1252,7 +1286,7 @@
 
   <div class="panel" id="sec-proizvodi">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">10</span><div>
+      <div class="panel-heading"><span class="sec-badge">11</span><div>
         <span class="panel-title">Proizvodi</span>
         <span class="panel-purpose">Puni popis: svaka voda, svaki lanac, sortiranje klikom na naslov stupca.</span>
       </div></div>
@@ -1286,7 +1320,7 @@
 
   <div class="panel" id="sec-razine">
     <div class="panel-head hd">
-      <div class="panel-heading"><span class="sec-badge">11</span><div>
+      <div class="panel-heading"><span class="sec-badge">12</span><div>
         <span class="panel-title">Razine cijena po lancu</span>
         <span class="panel-purpose">Koliko različitih cijena isti artikl ima unutar jednog lanca — odaberi marku i veličinu za točne razine.</span>
       </div></div>

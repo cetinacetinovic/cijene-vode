@@ -3258,6 +3258,161 @@
   document.getElementById('mastUpdated').textContent = 'ažurirano ' + fmtDate(DATES[DATES.length-1]);
   function renderSummary(){ topDateSel.value = state.dateTo; }
 
+
+  // ================= RAZINE CIJENA KROZ VRIJEME =================
+  // A chain charges different prices for the same article in different groups of
+  // stores (Tommy: Cetina 1,5 l at €0,95 in some, €0,99 in others). Each day's
+  // obs carries those levels as [price, stores]; this draws one step line per
+  // level the article has today — lowest, middle, highest — through its history,
+  // so a rise in one store group shows on its own line. Days that had fewer levels
+  // put several lines on the same price (those stores were priced alike then).
+  const thChainSel = document.getElementById('thChainSel');
+  const thItemSel = document.getElementById('thItemSel');
+  const thRangeSel = document.getElementById('thRangeSel');
+  const TH_TIER_MIN_SHARE = 0.03;   // levels in under 3 % of the chain's stores are single shops
+  // regular prices only: on a promotion day the cheapest levels are the promo
+  // stores (obs[7] says how many), so those drop out; when the whole chain is on
+  // promotion the regular price (obs[8]) stands in, and without it the day is skipped
+  function thTiersOf(row){
+    let t = Array.isArray(row[6]) && row[6].length ? row[6].map(x=>[x[0], x[1]]) : [[row[2], row[5]||0]];
+    t.sort((a,b)=> a[0]-b[0]);
+    const promo = row[7] || 0;
+    if(promo>0){
+      let cum = 0; const reg = [];
+      t.forEach(x=>{ if(cum + x[1] <= promo*1.1 + 1 && reg.length===0){ cum += x[1]; } else reg.push(x); });
+      t = reg.length ? reg : (row[8] ? [[row[8], row[5]||0]] : []);
+      if(!t.length) return t;
+    }
+    const total = t.reduce((a,x)=> a+x[1], 0) || 1;
+    const kept = t.filter(x=> x[1]/total >= TH_TIER_MIN_SHARE);
+    t = (kept.length ? kept : t).sort((a,b)=> a[0]-b[0]);
+    return t;
+  }
+  function thChainItems(chain){
+    const items = [];
+    for(let i=0;i<PRODUCTS.length;i++){
+      if(PRODUCTS[i][0]!==chain || !packEligible(i)) continue;
+      if(DISCONTINUED_ARTICLES.has(PRODUCT_BRAND[i]+'|'+PRODUCT_VOLUME_KEY[i])) continue;
+      const list = obsByProduct.get(i); if(!list || list.length<2) continue;
+      const last = list[list.length-1];
+      if(DATES.length-1 - last[0] > 21) continue;          // no longer listed
+      const n = CHAIN_STORES.get(chain) || 0;
+      if(n>=50 && (last[5]||0) < n*0.03) continue;          // a handful of stores only
+      items.push({ pi:i, stores:last[5]||0, levels: thTiersOf(last).length,
+        label: niceName(i) + ' · ' + volumeCellLabel(i, PRODUCT_VOLUME_KEY[i], PRODUCT_VOLUME_L[i]) + ' · ' + PRODUCT_WTYPE[i] });
+    }
+    const seen = new Map(); items.forEach(it=> seen.set(it.label, (seen.get(it.label)||0)+1));
+    items.forEach(it=>{ if(seen.get(it.label)>1) it.label += ` (${it.stores} trg.)`; });
+    const rank = new Map(POPULAR_BRANDS.map((b,k)=>[b,k]));
+    items.sort((a,b)=> ((rank.has(PRODUCT_BRAND[a.pi])?rank.get(PRODUCT_BRAND[a.pi]):99) - (rank.has(PRODUCT_BRAND[b.pi])?rank.get(PRODUCT_BRAND[b.pi]):99))
+      || a.label.localeCompare(b.label,'hr') || b.stores-a.stores);
+    return items;
+  }
+  (function initTierHistory(){
+    const chains = IMPORTANT_CHAINS.filter(c=> CHAINS_LIVE.includes(c))
+      .concat(CHAINS_LIVE.filter(c=> !IMPORTANT_CHAINS.includes(c)).sort((a,b)=> chainLabel(a).localeCompare(chainLabel(b),'hr')));
+    thChainSel.innerHTML = chains.map(c=>`<option value="${c}">${escapeHtml(chainLabel(c))}</option>`).join('');
+    thChainSel.value = chains.includes('tommy') ? 'tommy' : chains[0];
+    function fillItems(prefer){
+      const items = thChainItems(thChainSel.value);
+      thItemSel.innerHTML = items.map(it=>`<option value="${it.pi}">${escapeHtml(it.label)}${it.levels>1?` — ${it.levels} ${pluralHr(it.levels,'razina','razine','razina')}`:''}</option>`).join('');
+      // keep the same brand and size when switching chains, else Cetina 1,5 l, else the first
+      const pick = items.find(it=> prefer && PRODUCT_BRAND[it.pi]===prefer.brand && PRODUCT_VOLUME_KEY[it.pi]===prefer.vol)
+        || items.find(it=> PRODUCT_BRAND[it.pi]==='CETINA' && PRODUCT_VOLUME_KEY[it.pi]==='s15') || items[0];
+      if(pick) thItemSel.value = String(pick.pi);
+    }
+    thChainSel.addEventListener('change', ()=>{
+      const cur = +thItemSel.value;
+      fillItems(isNaN(cur) ? null : {brand:PRODUCT_BRAND[cur], vol:PRODUCT_VOLUME_KEY[cur]});
+      renderTierHistory();
+    });
+    thItemSel.addEventListener('change', ()=> renderTierHistory());
+    thRangeSel.addEventListener('change', ()=> renderTierHistory());
+    fillItems(null);
+  })();
+  function renderTierHistory(){
+    const svg = document.getElementById('thChart'), tip = document.getElementById('thTip'), sum = document.getElementById('thSummary');
+    svg.innerHTML = ''; sum.innerHTML = '';
+    const pi = +thItemSel.value;
+    const all = (obsByProduct.get(pi) || []).filter(r=> r[0] <= CUR_DATE_IDX);
+    if(isNaN(pi) || all.length<2){ sum.innerHTML = '<div class="empty">Nema dovoljno podataka za ovaj artikl.</div>'; return; }
+    const day = iso=> new Date(iso+'T00:00:00').getTime();
+    const endT = day(DATES[all[all.length-1][0]]);
+    const days = +thRangeSel.value;
+    let rows = days ? all.filter(r=> day(DATES[r[0]]) >= endT - days*86400000) : all;
+    if(rows.length<2) rows = all.slice(-2);
+    const K = Math.min(thTiersOf(rows[rows.length-1]).length, 5);
+    // rank j of K on a day with k levels: the level at the same relative position
+    // (lowest stays lowest, highest stays highest; fewer levels -> lines meet)
+    const pickIdx = (j,k)=> K===1 ? k-1 : Math.round(j*(k-1)/(K-1));
+    const lines = Array.from({length:K}, ()=> []);
+    // days with a promotion in some stores show only the levels that were left
+    // regular, so they are skipped: the step line holds the regular prices across
+    // them (the last day stays, so "today" is always drawn)
+    const lastRow = rows[rows.length-1];
+    rows = rows.filter(r=> thTiersOf(r).length && (!(r[7]>0) || r===lastRow));
+    if(rows.length<2){ sum.innerHTML = '<div class="empty">Nema dovoljno podataka za ovaj artikl.</div>'; return; }
+    rows.forEach(r=>{
+      const t = thTiersOf(r), total = t.reduce((a,x)=>a+x[1],0);
+      for(let j=0;j<K;j++){ const lv = t[pickIdx(j, t.length)]; lines[j].push({ d:r[0], t:day(DATES[r[0]]), p:lv[0], n:lv[1], total }); }
+    });
+    const NAMES = K===1 ? ['Cijena'] : K===2 ? ['Niža razina','Viša razina'] : K===3 ? ['Najniža razina','Srednja razina','Najviša razina'] : Array.from({length:K},(x,j)=> j===0?'Najniža razina': j===K-1?'Najviša razina':`Razina ${j+1}`);
+    const COLORS = K===1 ? [cssVar('--series-1')] : [cssVar('--accent'), cssVar('--series-1'), cssVar('--series-3'), cssVar('--series-4'), cssVar('--series-5')];
+    const colorOf = j=> K===1 ? COLORS[0] : (j===K-1 ? '#d9480f' : COLORS[j]);
+
+    const W=1000, H=340, padL=58, padR=150, padT=18, padB=32;
+    const t0 = lines[0][0].t, t1 = lines[0][lines[0].length-1].t;
+    let vals=[]; lines.forEach(l=> l.forEach(p=> vals.push(p.p)));
+    let lo=Math.min(...vals), hi=Math.max(...vals); const span=(hi-lo)||0.1;
+    lo-=span*0.15; hi+=span*0.15;
+    const x = t=> padL + ((t-t0)/Math.max(t1-t0,1))*(W-padL-padR);
+    const y = v=> padT + (1-(v-lo)/(hi-lo))*(H-padT-padB);
+    const ns='http://www.w3.org/2000/svg';
+    const el=(tag,a)=>{ const e=document.createElementNS(ns,tag); for(const k in a) e.setAttribute(k,a[k]); return e; };
+    for(let g=0; g<=4; g++){
+      const v=lo+(hi-lo)*g/4, gy=y(v);
+      svg.appendChild(el('line',{x1:padL,x2:W-padR,y1:gy,y2:gy,class:'gridline'}));
+      const tx=el('text',{x:6,y:gy+4,class:'axis-label'}); tx.textContent=fmtEUR(v); svg.appendChild(tx);
+    }
+    // month ticks along the bottom
+    const months=[]; { const d=new Date(t0); d.setDate(1); d.setMonth(d.getMonth()+1); while(d.getTime()<=t1){ months.push(d.getTime()); d.setMonth(d.getMonth()+1); } }
+    const every = Math.max(1, Math.ceil(months.length/8));
+    months.forEach((m,k)=>{ if(k%every) return; const tx=el('text',{x:x(m),y:H-9,class:'axis-label','text-anchor':'middle'}); tx.textContent=new Date(m).toLocaleDateString('hr-HR',{month:'short', year:'2-digit'}); svg.appendChild(tx); });
+    svg.appendChild(el('line',{x1:padL,x2:W-padR,y1:H-padB,y2:H-padB,class:'baseline'}));
+    // step lines: a price holds until the day it changes
+    const stepPath = pts=> pts.map((p,k)=> k===0 ? `M${x(p.t).toFixed(1)} ${y(p.p).toFixed(1)}` : `H${x(p.t).toFixed(1)} V${y(p.p).toFixed(1)}`).join(' ');
+    const endY = lines.map(l=> y(l[l.length-1].p));
+    const order = endY.map((v,k)=>k).sort((a,b)=> endY[a]-endY[b]);
+    for(let k=1;k<order.length;k++) if(endY[order[k]]-endY[order[k-1]]<15) endY[order[k]]=endY[order[k-1]]+15;
+    lines.forEach((l,j)=>{
+      const c = colorOf(j);
+      svg.appendChild(el('path',{d:stepPath(l), class:'th-step', stroke:c, 'stroke-dasharray': (K>1 && j>0 && j<K-1) ? '7 4' : ''}));
+      const last=l[l.length-1];
+      svg.appendChild(el('circle',{cx:x(last.t),cy:y(last.p),r:3.5,fill:c}));
+      const lb=el('text',{x:x(last.t)+8,y:endY[j]+4,class:'end-label',fill:c}); lb.textContent=`${fmtEUR(last.p)} · ${last.n} trg.`; svg.appendChild(lb);
+    });
+    // hover: every level on the nearest day
+    const cross=el('line',{class:'crosshair-line',y1:padT,y2:H-padB,x1:-100,x2:-100}); svg.appendChild(cross);
+    const ov=el('rect',{x:padL,y:padT,width:W-padL-padR,height:H-padT-padB,fill:'transparent'}); ov.style.cursor='crosshair'; svg.appendChild(ov);
+    ov.addEventListener('mousemove', ev=>{
+      const rc=svg.getBoundingClientRect(); const mx=(ev.clientX-rc.left)/rc.width*W;
+      let best=0, bd=Infinity; lines[0].forEach((p,k)=>{ const dd=Math.abs(x(p.t)-mx); if(dd<bd){bd=dd;best=k;} });
+      const px=x(lines[0][best].t); cross.setAttribute('x1',px); cross.setAttribute('x2',px);
+      const r = rows[best], t = thTiersOf(r);
+      tip.innerHTML = `<div class="tt-date">${fmtDate(DATES[r[0]])}</div>` + t.slice().reverse().map(lv=>`<div class="tt-row"><span>${fmtEUR(lv[0])}</span><span style="color:var(--ink-muted)">u ${lv[1]} trg.</span></div>`).join('');
+      const wr=document.getElementById('thWrap').getBoundingClientRect();
+      tip.style.left=Math.min(rc.left-wr.left+(px/W)*rc.width+12, rc.width-170)+'px'; tip.style.top='10px'; tip.classList.add('show');
+    });
+    ov.addEventListener('mouseleave', ()=>{ tip.classList.remove('show'); cross.setAttribute('x1',-100); cross.setAttribute('x2',-100); });
+    // how much each level moved over the period
+    sum.innerHTML = lines.slice().reverse().map((l,rj)=>{
+      const j = K-1-rj, a=l[0], b=l[l.length-1], diff=b.p-a.p, pct = a.p ? diff/a.p*100 : 0;
+      const mv = Math.abs(diff)<0.005 ? `${fmtEUR(b.p)} <span style="font-size:13px;color:var(--ink-muted);font-weight:500">bez promjene</span>`
+        : `${fmtEUR(a.p)} → ${fmtEUR(b.p)} <span class="${diff>0?'up':'down'}">${diff>0?'+':'−'}${Math.abs(pct).toLocaleString('hr-HR',{maximumFractionDigits:1})} %</span>`;
+      return `<div class="th-card" style="--c:${colorOf(j)}"><div class="th-card-label">${NAMES[j]}</div><div class="th-card-move">${mv}</div><div class="th-card-sub">danas u ${b.n} od ${b.total} trgovina · od ${fmtDate(DATES[a.d]).replace(/\.$/,'')}</div></div>`;
+    }).join('');
+  }
+
   function render(){
     const fromIdx = DATES.indexOf(state.dateFrom);
     const toIdx = DATES.indexOf(state.dateTo);
@@ -3278,6 +3433,7 @@
     renderPackPanel();
     renderBigPanel();
     renderSummary();
+    renderTierHistory();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
