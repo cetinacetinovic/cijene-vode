@@ -239,7 +239,9 @@
       const mm = String(qty).match(/(\d*[.,]\d+|\d+)/); // also handles bare-decimal qty like ",33" or ".5" (= 0,33 / 0,5)
       if(mm){
         let val = parseFloat(mm[1].replace(',','.'));
-        if(/ml/i.test(unit||'')) val/=1000;
+        // "ml" with a value under 10 is litres: Lidl writes qty "1,5", unit
+        // "ml (1 L)" for a 1,5 l bottle — nobody sells water by the 1,5 ml
+        if(/ml/i.test(unit||'') && val >= 10) val/=1000;
         if(val>0 && val<50) return val;
       }
     }
@@ -3413,6 +3415,110 @@
     }).join('');
   }
 
+
+  // ================= MOJA TABLICA =================
+  // The visitor's own table 1: they add articles (brand + size + still/sparkling)
+  // and pick chains; cells use the same price as table 1 (what most of the chain's
+  // stores charge). Saved in this browser.
+  const MY_TABLE_KEY = 'cv.mojaTablica';
+  const MY_CATALOG = new Map();   // brand|vol|type -> [product idx]
+  for(let i=0;i<PRODUCTS.length;i++){
+    if(!packEligible(i)) continue;
+    const b = PRODUCT_BRAND[i], v = PRODUCT_VOLUME_KEY[i];
+    if(b===UNKNOWN_BRAND || v==='unknown' || v==='pack' || DISCONTINUED_ARTICLES.has(b+'|'+v)) continue;
+    const k = b+'|'+v+'|'+PRODUCT_WTYPE[i];
+    if(!MY_CATALOG.has(k)) MY_CATALOG.set(k, []);
+    MY_CATALOG.get(k).push(i);
+  }
+  let myItems = [], myTableChains = new Set();
+  try{
+    const saved = JSON.parse(localStorage.getItem(MY_TABLE_KEY) || 'null');
+    if(saved){ myItems = (saved.items||[]).filter(k=> MY_CATALOG.has(k)); (saved.chains||[]).forEach(c=>{ if(CHAINS_LIVE.includes(c)) myTableChains.add(c); }); }
+  }catch(e){}
+  if(!myItems.length) myItems = ['JANA|s15|negazirana','CETINA|s15|negazirana','JAMNICA|s15|gazirana'].filter(k=> MY_CATALOG.has(k));
+  if(!myTableChains.size) IMPORTANT_CHAINS.forEach(c=>{ if(CHAINS_LIVE.includes(c)) myTableChains.add(c); });
+  function saveMyTable(){ try{ localStorage.setItem(MY_TABLE_KEY, JSON.stringify({items:myItems, chains:Array.from(myTableChains)})); }catch(e){} }
+  const myBrandSel = document.getElementById('myBrandSel'), myVolSel = document.getElementById('myVolSel'), myTypeSel = document.getElementById('myTypeSel');
+  const myItemLabel = k=>{ const [b,v,t] = k.split('|'); return `${brandLabel(b)} · ${volumeBucketLabel(v)} · ${t}`; };
+  (function initMyTable(){
+    const brands = Array.from(new Set(Array.from(MY_CATALOG.keys()).map(k=> k.split('|')[0])));
+    const popular = POPULAR_BRANDS.filter(b=> brands.includes(b));
+    const others = brands.filter(b=> !popular.includes(b)).sort((a,b)=> brandLabel(a).localeCompare(brandLabel(b),'hr'));
+    const opt = b=> `<option value="${escapeHtml(b)}">${escapeHtml(brandLabel(b))}</option>`;
+    myBrandSel.innerHTML = `<optgroup label="Najpopularnije">${popular.map(opt).join('')}</optgroup><optgroup label="Ostale marke">${others.map(opt).join('')}</optgroup>`;
+    function fillVols(){
+      const b = myBrandSel.value;
+      const vols = Array.from(new Set(Array.from(MY_CATALOG.keys()).filter(k=> k.startsWith(b+'|')).map(k=> k.split('|')[1])))
+        .sort((x,y)=> (VOLUME_ORDER.has(x)?VOLUME_ORDER.get(x):99)-(VOLUME_ORDER.has(y)?VOLUME_ORDER.get(y):99));
+      myVolSel.innerHTML = vols.map(v=>`<option value="${v}">${escapeHtml(volumeBucketLabel(v))}</option>`).join('');
+      if(vols.includes('s15')) myVolSel.value = 's15';
+      fillTypes();
+    }
+    function fillTypes(){
+      const pre = myBrandSel.value+'|'+myVolSel.value+'|';
+      const types = ['negazirana','gazirana'].filter(t=> MY_CATALOG.has(pre+t));
+      myTypeSel.innerHTML = types.map(t=>`<option value="${t}">${t}</option>`).join('');
+    }
+    myBrandSel.addEventListener('change', fillVols);
+    myVolSel.addEventListener('change', fillTypes);
+    document.getElementById('myAddBtn').addEventListener('click', ()=>{
+      const k = myBrandSel.value+'|'+myVolSel.value+'|'+myTypeSel.value;
+      if(MY_CATALOG.has(k) && !myItems.includes(k)){ myItems.push(k); saveMyTable(); renderMyTable(); }
+    });
+    document.getElementById('myItemChips').addEventListener('click', e=>{
+      const b = e.target.closest('[data-del]'); if(!b) return;
+      myItems = myItems.filter(k=> k!==b.dataset.del); saveMyTable(); renderMyTable();
+    });
+    document.getElementById('myChainChips').addEventListener('click', e=>{
+      const b = e.target.closest('[data-c]'); if(!b) return;
+      const c = b.dataset.c;
+      if(c==='__main'){ myTableChains.clear(); IMPORTANT_CHAINS.forEach(x=>{ if(CHAINS_LIVE.includes(x)) myTableChains.add(x); }); }
+      else if(c==='__mine'){ myTableChains.clear(); myChains.forEach(x=> myTableChains.add(x)); }
+      else if(myTableChains.has(c)) myTableChains.delete(c); else myTableChains.add(c);
+      saveMyTable(); renderMyTable();
+    });
+    myBrandSel.value = popular.includes('SARA') ? 'SARA' : (popular[0]||others[0]);
+    fillVols();
+  })();
+  function renderMyTable(){
+    const wrap = document.getElementById('myWrap'), note = document.getElementById('myNote');
+    document.getElementById('myItemChips').innerHTML = myItems.length
+      ? myItems.map(k=> `<span class="my-item">${escapeHtml(myItemLabel(k))}<button type="button" data-del="${escapeHtml(k)}" aria-label="Makni">×</button></span>`).join('')
+      : '<span class="pp-muted">Još nema artikala: odaberi marku, veličinu i vrstu pa klikni „Dodaj u tablicu”.</span>';
+    // rows for every chosen article on the chosen date
+    const rowsByItem = new Map(), chainHas = new Map();
+    myItems.forEach(k=>{
+      const byChain = new Map();
+      buildRows(MY_CATALOG.get(k)).filter(r=> !isRareListing(r)).forEach(r=>{ if(!byChain.has(r.chain)) byChain.set(r.chain, []); byChain.get(r.chain).push(r); chainHas.set(r.chain, (chainHas.get(r.chain)||0)+1); });
+      rowsByItem.set(k, byChain);
+    });
+    // chain buttons: main chains first, then any chain that has one of the articles
+    const order = IMPORTANT_CHAINS.filter(c=> CHAINS_LIVE.includes(c))
+      .concat(CHAINS_LIVE.filter(c=> !IMPORTANT_CHAINS.includes(c) && chainHas.has(c)).sort((a,b)=> chainLabel(a).localeCompare(chainLabel(b),'hr')));
+    let chips = `<button type="button" class="pack-chip pc-all" data-c="__main">Glavni lanci</button>`;
+    if(myChains.size) chips += `<button type="button" class="pack-chip pc-mine" data-c="__mine">★ Moji dućani</button>`;
+    order.forEach(c=> chips += `<button type="button" class="pack-chip" data-c="${escapeHtml(c)}" aria-pressed="${myTableChains.has(c)}">${escapeHtml(chainLabel(c))}${chainHas.has(c)?` <span class="pc-n">${chainHas.get(c)}</span>`:''}</button>`);
+    document.getElementById('myChainChips').innerHTML = chips;
+    const cols = order.filter(c=> myTableChains.has(c));
+    note.textContent = `${myItems.length} ${pluralHr(myItems.length,'artikl','artikla','artikala')} × ${cols.length} ${pluralHr(cols.length,'lanac','lanca','lanaca')}`;
+    if(!myItems.length || !cols.length){ wrap.innerHTML = '<div class="empty">Dodaj barem jedan artikl i odaberi barem jedan lanac.</div>'; return; }
+    let html = '<table class="matrix focus-table my-table"><thead><tr class="colrow"><th class="brand-head">Artikl</th>'
+      + cols.map(c=>`<th class="num">${escapeHtml(chainLabel(c))}</th>`).join('') + '</tr></thead><tbody>';
+    myItems.forEach(k=>{
+      const [b,v,t] = k.split('|'), byChain = rowsByItem.get(k);
+      const vals = cols.map(c=>{ const rs = byChain.get(c); return rs ? { p: chainShelfPrice(rs), promo: rs.some(r=> r.onPromo) } : null; });
+      const present = vals.filter(Boolean).map(x=> x.p), min = present.length>1 ? Math.min(...present) : null;
+      html += `<tr><td class="brand-cell">${escapeHtml(brandLabel(b))}<span class="focus-vol">${escapeHtml(volumeBucketLabel(v))} · ${t}</span></td>`;
+      vals.forEach(x=>{
+        if(!x){ html += '<td class="num empty-cell">–</td>'; return; }
+        const cls = (min!==null && Math.abs(x.p-min)<1e-9) ? ' focus-cheap' : (x.promo ? ' focus-promo' : '');
+        html += `<td class="num${cls}"${x.promo?' title="na akciji"':''}>${fmtEUR(x.p)}</td>`;
+      });
+      html += '</tr>';
+    });
+    wrap.innerHTML = html + '</tbody></table>';
+  }
+
   function render(){
     const fromIdx = DATES.indexOf(state.dateFrom);
     const toIdx = DATES.indexOf(state.dateTo);
@@ -3434,6 +3540,7 @@
     renderBigPanel();
     renderSummary();
     renderTierHistory();
+    renderMyTable();
   }
 
   document.getElementById('footRange').textContent = fmtDate(DATES[0]) + ' — ' + fmtDate(DATES[DATES.length-1]) + ' (' + DATES.length + ' tjednih arhiva)';
