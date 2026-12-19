@@ -1,6 +1,4 @@
-﻿Promjene cijena za 2026-12-18 (5 artikala):
-gavranovic - AWT INTERNATIONAL d.o.o. (RADENSKA MINERALNA VODA CLASSIC 1,5L PET): 0.85 EUR -> 1.19 EUR (+40.0%) [poskupjelo]
-boso - KISELJAK (VODA SARAJ 1,5 l KISELJAK PET): 0.75 EUR -> 0.96 EUR (+28.0%) [poskupjelo]
+﻿Promjene cijena za 2026-12-19 (3 artikala):
 ntl - NATURALIS D.O.O. (VODA GAZIRANA PRIRODNA MINERALNA DINARA 1,5 L PET): 0.69 EUR -> 0.82 EUR (+18.8%) [poskupjelo]
-stanic - BEZALKOHOLNA PIĆA CETINA (VODA NEGAZIRANA 7 l CETINA): 1.79 EUR -> 1.49 EUR (-16.8%) [pojeftinilo]
-lorenco -  (DESTILIRANA VODA 5l): 1.47 EUR -> 1.58 EUR (+7.5%) [poskupjelo]
+studenac - NARDUM (LEDA VODA 0,5L PET): 0.69 EUR -> 0.65 EUR (-5.8%) [pojeftinilo]
+ntl - JAMNICA PLUS D.O.O. (VODA NEGAZIRANA SARA RIVA 6L PET): 1.99 EUR -> 2.09 EUR (+5.0%) [poskupjelo]
