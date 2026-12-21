@@ -1,4 +1,9 @@
-﻿Promjene cijena za 2026-12-20 (3 artikala):
-ntl - NATURALIS D.O.O. (VODA GAZIRANA PRIRODNA MINERALNA DINARA 1,5 L PET): 0.69 EUR -> 0.82 EUR (+18.8%) [poskupjelo]
-petrol - IZVORI KALNIKA (VODA MINERALNA KALNIČKA 1,5L): 1.79 EUR -> 1.99 EUR (+11.2%) [poskupjelo]
-ribola - CETINA (VODA CETINA 1,5 l): 0.82 EUR -> 0.80 EUR (-2.4%) [pojeftinilo]
+﻿Promjene cijena za 2026-12-21 (8 artikala):
+kaufland - Cetina (Cetina Voda prir.miner.negaz.1,5 l PET): 0.85 EUR -> 0.65 EUR (-23.5%) [pojeftinilo]
+kaufland - Cetina Dinara (Cetina Dinara Voda prir.gaz.1,5 l PET): 0.85 EUR -> 0.65 EUR (-23.5%) [pojeftinilo]
+gavranovic - JAMNICA plus d.o.o. (VODA SARAJEVSKI KISELJAK 4x1,5L GAZIRANA): 3.49 EUR -> 4.29 EUR (+22.9%) [poskupjelo]
+petrol - IZVORI KALNIKA (VODA MINERALNA KALNIČKA 1,5L): 1.99 EUR -> 1.79 EUR (-10.1%) [pojeftinilo]
+robin -  (VODA MIVELA 1,5l GAZIRANA): 2.30 EUR -> 2.15 EUR (-6.5%) [pojeftinilo]
+gavranovic - JAMNICA plus d.o.o. (VODA MIVELA MG BLAGO GAZIRANA 1L): 1.69 EUR -> 1.79 EUR (+5.9%) [poskupjelo]
+gavranovic - JAMNICA plus d.o.o. (VODA MIVELA MG GAZIRANA 1L): 1.69 EUR -> 1.79 EUR (+5.9%) [poskupjelo]
+jadranka_trgovina -  (VODA NEG.1,5L RADENSKA NATURELLE PET): 0.85 EUR -> 0.86 EUR (+1.2%) [poskupjelo]
