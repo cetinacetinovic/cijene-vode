@@ -1,3 +1,12 @@
-﻿Promjene cijena za 2026-12-24 (2 artikala):
-studenac - AWT-STUDENAC (VODA GAZ. STUDENAC 1,5 l): 0.73 EUR -> 0.69 EUR (-5.5%) [pojeftinilo]
-spar - Jamnica (MINERALNA VODA JAMNICA 6x1,5 L): 5.13 EUR -> 4.95 EUR (-3.5%) [pojeftinilo]
+﻿Promjene cijena za 2026-12-25 (11 artikala):
+plodine - DIX (DESTILIRANA VODA 5 L PLODINE): 1.19 EUR -> 1.99 EUR (+67.2%) [poskupjelo]
+trgocentar -  (DONAT MG VODA PET 0.5L (12), KOLINSKA): 0.99 EUR -> 1.59 EUR (+60.6%) [poskupjelo]
+studenac - NATURALIS (VODA CETINA 0,5 l): 0.79 EUR -> 0.65 EUR (-17.7%) [pojeftinilo]
+ntl - JAMNICA PLUS D.O.O. (VODA GAZ. MINERALNA JAMNICA 0,33L POV BOCA): 0.75 EUR -> 0.88 EUR (+17.3%) [poskupjelo]
+studenac - JAMNICA-BAP (VODA SARA 6 L): 1.99 EUR -> 1.75 EUR (-12.1%) [pojeftinilo]
+petrol - IZVORI KALNIKA (VODA MINERALNA KALNIČKA 1,5L): 1.79 EUR -> 1.99 EUR (+11.2%) [poskupjelo]
+studenac - NATURALIS (VODA CETINA 0,75 l): 0.85 EUR -> 0.79 EUR (-7.1%) [pojeftinilo]
+plodine - JAMNICA (VODA JAMNICA 6 X 1,5 L PROMO): 4.99 EUR -> 5.29 EUR (+6.0%) [poskupjelo]
+studenac - JAMNICA-BAP (VODA JANA 0,5 l): 0.89 EUR -> 0.85 EUR (-4.5%) [pojeftinilo]
+ribola - CETINA (CETINA DINARA 1,5 l GAZIRANA VODA): 0.80 EUR -> 0.82 EUR (+2.5%) [poskupjelo]
+studenac - JAMNICA-BAP (VODA JANA 5 l): 3.05 EUR -> 2.99 EUR (-2.0%) [pojeftinilo]
