@@ -1,6 +1,11 @@
-﻿Promjene cijena za 2026-12-26 (5 artikala):
-studenac - AWT-RADENSKA (VODA GAZ. RADENSKA 1,5L PET): 0.85 EUR -> 1.05 EUR (+23.5%) [poskupjelo]
-studenac - NATURALIS (VODA CETINA 1,5 l): 0.59 EUR -> 0.69 EUR (+16.9%) [poskupjelo]
-gavranovic - JAMNICA plus d.o.o. (VODA SARA 1,5L): 0.75 EUR -> 0.85 EUR (+13.3%) [poskupjelo]
-gavranovic - AWT INTERNATIONAL d.o.o. (STUDENA 1,5L IZVORSKA VODA): 0.99 EUR -> 1.09 EUR (+10.1%) [poskupjelo]
-gavranovic - AWT INTERNATIONAL d.o.o. (STUDENAC 1,5L MINERALNA VODA): 1.02 EUR -> 1.12 EUR (+9.8%) [poskupjelo]
+﻿Promjene cijena za 2026-12-27 (10 artikala):
+kaufland - Cetina (Cetina Voda prir.miner.negaz.1,5 l PET): 0.65 EUR -> 0.85 EUR (+30.8%) [poskupjelo]
+kaufland - Cetina Dinara (Cetina Dinara Voda prir.gaz.1,5 l PET): 0.65 EUR -> 0.85 EUR (+30.8%) [poskupjelo]
+robin -  (VODA RADENSKA 1,5l): 0.85 EUR -> 1.09 EUR (+28.2%) [poskupjelo]
+robin -  (VODA JAMNICA 1,5l-4 PACK): 3.49 EUR -> 4.45 EUR (+27.5%) [poskupjelo]
+plodine - RADENSKA (VODA RADENSKA 4 X 1,5 L): 3.96 EUR -> 2.99 EUR (-24.5%) [pojeftinilo]
+kaufland - Blix (Blix destilirana voda 5L): 1.05 EUR -> 1.29 EUR (+22.9%) [poskupjelo]
+gavranovic - JAMNICA plus d.o.o. (VODA SARA 1,5L): 0.85 EUR -> 0.75 EUR (-11.8%) [pojeftinilo]
+plodine - SARAJEVSKI KISELJAK (VODA SARAJEVSKI KISELJAK 1,5 L PET): 0.85 EUR -> 0.75 EUR (-11.8%) [pojeftinilo]
+gavranovic - AWT INTERNATIONAL d.o.o. (STUDENA 1,5L IZVORSKA VODA): 1.09 EUR -> 0.99 EUR (-9.2%) [pojeftinilo]
+gavranovic - AWT INTERNATIONAL d.o.o. (STUDENAC 1,5L MINERALNA VODA): 1.12 EUR -> 1.02 EUR (-8.9%) [pojeftinilo]
